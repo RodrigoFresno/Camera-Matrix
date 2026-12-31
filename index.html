@@ -92,17 +92,18 @@
   #recDot{color:#ff3b30;display:none}
   #credit{position:absolute;left:26px;right:26px;bottom:22px;z-index:5;
     font-size:12.5px;color:#4d9a68;text-shadow:0 0 6px rgba(95,255,166,.45)}
-  #info{position:absolute;inset:0;z-index:7;display:none}
-  #info.on{display:block}
+  #info{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;
+    padding:0 10px;pointer-events:none}
+  #info.on{display:flex}
   @keyframes termUp{from{transform:translateY(112%)}to{transform:translateY(0)}}
-  #info .term{position:absolute;inset:0;display:flex;flex-direction:column;
-    border-radius:34px/42px;padding:calc(env(safe-area-inset-top,0px) + 54px) 30px 40px;
+  #info .term{position:relative;width:100%;aspect-ratio:4/3;display:flex;flex-direction:column;
+    border-radius:26px/30px;padding:16px 24px 12px;pointer-events:auto;
     animation:termUp .45s cubic-bezier(.2,.9,.25,1);
     background:radial-gradient(ellipse 90% 85% at 50% 45%, #0c331b 0%, #061d0f 58%, #010a05 100%);
     box-shadow:inset 0 0 34px rgba(0,0,0,.9), inset 0 0 80px rgba(20,130,65,.4),
       inset 0 14px 26px rgba(160,255,200,.07), 0 0 26px rgba(60,255,140,.2),
       0 0 0 3px #0a140d, 0 0 0 5px rgba(90,220,145,.3);
-    font-family:"Courier New",Courier,monospace;font-weight:700;font-size:16px;line-height:1.65;
+    font-family:"Courier New",Courier,monospace;font-weight:700;font-size:12.5px;line-height:1.45;
     letter-spacing:.4px;color:#c2ffd8;
     text-shadow:0 0 5px rgba(130,255,180,.95),0 0 16px rgba(60,255,140,.6),0 0 32px rgba(40,220,120,.4);
     overflow:hidden}
@@ -115,7 +116,7 @@
   #info .term::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;
     background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%)}
   #infoText{white-space:pre-wrap;position:relative;z-index:1}
-  #infoClose{position:absolute;top:calc(env(safe-area-inset-top,0px) + 40px);right:22px;z-index:2;font:inherit;font-size:20px;font-weight:700;
+  #infoClose{position:absolute;top:4px;right:12px;z-index:2;font:inherit;font-size:20px;font-weight:700;
     cursor:pointer;color:#c2ffd8;background:none;border:none;padding:4px 6px;opacity:0;
     pointer-events:none;transition:opacity .3s;
     text-shadow:0 0 6px rgba(130,255,180,.95),0 0 16px rgba(60,255,140,.6)}
