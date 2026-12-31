@@ -23,7 +23,7 @@
      ancorado no topo fisico, sem translate; html/body destravados. */
   html.full-glass,html.full-glass body{height:var(--app-h,100dvh);min-height:var(--app-h,100dvh)}
   #stage{position:fixed;top:0;left:0;right:0;height:100dvh;background:#010603;overflow:hidden}
-  html.full-glass #stage{height:var(--app-h,100dvh)}
+  html.full-glass #stage{height:var(--app-h,100dvh);min-height:var(--app-h,100dvh)}
   #view{position:absolute;inset:0;width:100%;height:100%;display:block}
   #video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
   /* fosforo: scanlines + vinheta, sem custo no loop */
@@ -65,9 +65,8 @@
   /* barra de baixo colada no fundo do vidro, sem almofada preta */
   #bar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:none;flex-direction:column;
     background:rgba(0,8,3,.94);border-top:1px solid #2fe06a;
-    box-shadow:0 -1px 14px rgba(47,224,106,.55);padding:10px 12px 12px}
+    box-shadow:0 -1px 14px rgba(47,224,106,.55);padding:10px 12px 8px}
   #bar.on{display:flex}
-  body.embedded #bar{padding-bottom:88px}
   #promptLine{font-size:13px;color:#5fffa6;white-space:nowrap;overflow:hidden;
     text-shadow:0 0 7px rgba(95,255,166,.8);margin-bottom:10px}
   #cmds{display:flex;gap:4px}
@@ -227,14 +226,15 @@ function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
 
 /* ---------- Preset Rodrigo: altura fisica em standalone ---------- */
 function fitGlass(){
-  var standalone = window.navigator.standalone === true ||
-    window.matchMedia("(display-mode: standalone)").matches;
-  var embedded = window.self !== window.top;
-  if (standalone && !embedded && window.innerHeight < window.screen.height) {
-    document.documentElement.style.setProperty("--app-h", window.screen.height + "px");
+  var standalone = navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  var embedded = false;
+  try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+  var sw = Math.min(window.screen.width || 0, window.screen.height || 0);
+  var sh = Math.max(window.screen.width || 0, window.screen.height || 0);
+  if (standalone && !embedded && sw > 0 && sw <= 520 && sh > sw) {
+    document.documentElement.style.setProperty("--app-h", sh + "px");
     document.documentElement.classList.add("full-glass");
-  } else {
-    document.documentElement.classList.remove("full-glass");
   }
 }
 
