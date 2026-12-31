@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <!-- Preset Rodrigo: black-translucent + cover, sem faixa preta em cima -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Câmera Matrix">
+<meta name="apple-mobile-web-app-title" content="Matrix Cam Code">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon180.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon512.png">
-<title>Câmera Matrix</title>
+<title>Matrix Cam Code</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;overscroll-behavior:none}
@@ -74,7 +74,7 @@
   <div id="toast"></div>
 
   <div id="gate">
-    <h1>MATRIX</h1>
+    <h1>MATRIX<br>CAM CODE</h1>
     <p>A chuva lê a cena: a luz e os contornos acendem o código,
        o que se mexe empurra e acelera a queda.</p>
     <button id="startBtn" type="button">Ligar a câmera</button>
@@ -95,7 +95,7 @@
 <script>
 "use strict";
 /* ================================================================
-   CAMERA MATRIX v1
+   MATRIX CAM CODE v1
    A chuva interage com a cena de verdade, em 3 leituras por quadro
    (grade pequena, do tamanho dos glyphs -- leve no iPhone):
    1. LUZ + CONTORNO: celula clara / borda da cena acende o glyph.
@@ -401,12 +401,12 @@ document.getElementById("bgBtn").addEventListener("click", function(){
 document.getElementById("shotBtn").addEventListener("click", function(){
   canvas.toBlob(function(blob){
     if (!blob) return;
-    var file = new File([blob], "camera-matrix.png", { type: "image/png" });
+    var file = new File([blob], "matrix-cam-code.png", { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })){
       navigator.share({ files: [file] }).catch(function(){});
     } else {
       var a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = "camera-matrix.png"; a.click();
+      a.href = URL.createObjectURL(blob); a.download = "matrix-cam-code.png"; a.click();
       setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
     }
   }, "image/png");
