@@ -97,14 +97,21 @@
   #info.on{display:flex}
   body.embedded #info{padding-bottom:170px}
   @keyframes termUp{from{transform:translateY(112%)}to{transform:translateY(0)}}
-  #info .term{position:relative;width:100%;height:46vh;max-height:410px;display:flex;flex-direction:column;border-radius:22px;
-    padding:24px 24px 18px;pointer-events:auto;animation:termUp .45s cubic-bezier(.2,.9,.25,1);
-    background:radial-gradient(ellipse at 50% 42%, #0a2e18 0%, #051a0d 55%, #020d06 100%);
-    box-shadow:inset 0 0 42px rgba(0,0,0,.85), inset 0 0 90px rgba(20,120,60,.35),
-      0 0 26px rgba(60,255,140,.22), 0 0 0 2px rgba(70,200,120,.28);
-    font-family:"Courier New",Courier,monospace;font-weight:700;font-size:14px;line-height:1.5;
-    color:#b9ffd2;text-shadow:0 0 6px rgba(120,255,170,.95),0 0 18px rgba(60,255,140,.55),0 0 34px rgba(40,220,120,.35);
+  #info .term{position:relative;width:100%;aspect-ratio:4/3;display:flex;flex-direction:column;
+    border-radius:26px/30px;padding:18px 24px 12px;pointer-events:auto;
+    animation:termUp .45s cubic-bezier(.2,.9,.25,1);
+    background:radial-gradient(ellipse 90% 85% at 50% 45%, #0c331b 0%, #061d0f 58%, #010a05 100%);
+    box-shadow:inset 0 0 34px rgba(0,0,0,.9), inset 0 0 80px rgba(20,130,65,.4),
+      inset 0 14px 26px rgba(160,255,200,.07), 0 0 26px rgba(60,255,140,.2),
+      0 0 0 3px #0a140d, 0 0 0 5px rgba(90,220,145,.3);
+    font-family:"Courier New",Courier,monospace;font-weight:700;font-size:12.5px;line-height:1.42;
+    letter-spacing:.4px;color:#c2ffd8;
+    text-shadow:0 0 5px rgba(130,255,180,.95),0 0 16px rgba(60,255,140,.6),0 0 32px rgba(40,220,120,.4);
     overflow:hidden}
+  #infoCursor{display:inline-block;width:.62em;height:1.05em;vertical-align:-.15em;
+    background:#c2ffd8;box-shadow:0 0 8px rgba(130,255,180,.9),0 0 20px rgba(60,255,140,.6);
+    animation:curBlink 1.06s steps(1) infinite}
+  @keyframes curBlink{0%,55%{opacity:1}56%,100%{opacity:0}}
   #info .term::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;
     background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px)}
   #info .term::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;
@@ -642,15 +649,14 @@ var INFO_LINES = [
   "> wake_up, neo...",
   "> matrix cam code",
   "",
-  "a chuva le a cena que",
-  "voce filma: luz e contorno",
-  "acendem o codigo, o que",
-  "se mexe empurra a queda,",
-  "o fundo aprendido separa",
-  "a frente do fundo.",
+  "a chuva le a cena que voce",
+  "filma: luz e contorno acendem",
+  "o codigo, o que se mexe",
+  "empurra a queda, o fundo",
+  "aprendido separa a frente.",
   "",
-  "a imagem fica so no seu",
-  "celular. nada e enviado.",
+  "imagem so no seu celular.",
+  "nada e enviado.",
   "",
   "> criado por @rodrigofresno"
 ];
@@ -661,8 +667,14 @@ function typeInfo(){
   el.textContent = "";
   infoTimer = setInterval(function(){
     i += 1;
-    el.textContent = full.slice(0, i) + (i < full.length ? "\u2588" : "");
-    if (i >= full.length) clearInterval(infoTimer);
+    el.textContent = full.slice(0, i);
+    if (i >= full.length){
+      clearInterval(infoTimer);
+      var cur = document.createElement("span");
+      cur.id = "infoCursor";
+      el.appendChild(document.createTextNode(" "));
+      el.appendChild(cur);
+    }
   }, 34);
 }
 document.getElementById("infoBtn").addEventListener("click", function(){
