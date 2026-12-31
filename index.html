@@ -63,6 +63,7 @@
     color:#c9ffe0;background:rgba(4,32,16,.72);border:1px solid rgba(95,255,166,.4);
     border-radius:12px;padding:11px 2px;margin:0 4px;text-shadow:0 0 6px rgba(60,255,140,.6)}
   #bar button:active{background:rgba(20,90,45,.9);transform:translateY(1px)}
+  body.embedded #bar{padding-bottom:88px}
   #bar button b{display:block;font-size:17px;line-height:1.15;font-weight:400}
 </style>
 </head>
@@ -101,7 +102,8 @@
    1. LUZ + CONTORNO: celula clara / borda da cena acende o glyph.
    2. MOVIMENTO: diferenca entre quadros empurra, embaralha e
       acelera a chuva onde algo se mexeu.
-   3. FUNDO APRENDIDO: media lenta do cenario; o que difere do
+   3. FUNDO APRENDIDO (a ideia dos matrix-webcam de separar
+   pessoa/fundo, aqui sem modelo de selfie pra servir pra cena qualquer): media lenta do cenario; o que difere do
       fundo (pessoa, objeto) segura a chuva e brilha mais --
       e assim que os camera tricks separam frente e fundo.
    ================================================================ */
@@ -123,7 +125,9 @@ var W = 0, H = 0, DPR = 1, CELL = 13, cols = 0, rows = 0;
 var lum, prevLum, bgLum, motion, edgeF, gradX, fgF, bright, glyphIdx;
 var drops = [], sprites = [], spriteSize = 0;
 var facing = "environment", stream = null, camOn = false, fileMode = false;
-var mode = "cena";           /* cena = video fantasma + chuva | matrix = so codigo */
+var mode = "cena";
+var exposure = 1, camMove = 0;
+if (window.self !== window.top) document.body.classList.add("embedded");           /* cena = video fantasma + chuva | matrix = so codigo */
 var learnUntil = 0, bgReady = false, lastVideoTime = -1, toastTimer = 0;
 var aCanvas = document.createElement("canvas");
 var aCtx = aCanvas.getContext("2d", { willReadFrequently: true });
@@ -146,14 +150,14 @@ function fitGlass(){
 
 function makeSprites(){
   sprites = [];
-  spriteSize = Math.ceil(CELL * 2.3 * DPR);
+  spriteSize = Math.ceil(CELL * 1.9 * DPR);
   for (var l = 0; l < LEVELS.length; l++){
     var set = [];
     for (var i = 0; i < GLYPHS.length; i++){
       var c = document.createElement("canvas");
       c.width = c.height = spriteSize;
       var g = c.getContext("2d");
-      g.font = "700 " + Math.round(CELL * 1.55 * DPR) + "px 'Hiragino Sans','Noto Sans JP',monospace";
+      g.font = "700 " + Math.round(CELL * 1.18 * DPR) + "px 'Hiragino Sans','Noto Sans JP',monospace";
       g.textAlign = "center"; g.textBaseline = "middle";
       if (l >= 5){ g.shadowColor = "rgba(80,255,160,.9)"; g.shadowBlur = CELL * .55 * DPR; }
       g.fillStyle = LEVELS[l];
@@ -170,7 +174,7 @@ function resize(){
   W = stage.clientWidth; H = stage.clientHeight;
   DPR = Math.min(window.devicePixelRatio || 1, 1.75);
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-  CELL = W < 520 ? 13 : 16;
+  CELL = W < 520 ? 14 : 16;
   cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
   var n = cols * rows;
   lum = new Float32Array(n); prevLum = new Float32Array(n); bgLum = new Float32Array(n);
@@ -220,19 +224,29 @@ function readScene(now){
   aCtx.restore();
   var data = aCtx.getImageData(0, 0, cols, rows).data;
   var learning = now < learnUntil || !bgReady;
+  /* exposicao adaptativa: quarto claro nao estoura, quarto escuro nao some */
+  var mean = 0;
+  for (var q = 0, qp = 0; q < lum.length; q += 4, qp += 16)
+    mean += (0.2126 * data[qp] + 0.7152 * data[qp + 1] + 0.0722 * data[qp + 2]) / 255;
+  mean /= Math.ceil(lum.length / 4);
+  exposure += (clamp(0.36 / Math.max(mean, 0.05), 0.5, 1.7) - exposure) * 0.05;
+  var motionSum = 0;
   for (var i = 0, p = 0; i < lum.length; i++, p += 4){
     var l = (0.2126 * data[p] + 0.7152 * data[p + 1] + 0.0722 * data[p + 2]) / 255;
-    l = clamp((Math.pow(l, 0.82) - 0.07) / 0.78, 0, 1);
+    l = clamp((Math.pow(l * exposure, 0.82) - 0.07) / 0.78, 0, 1);
     var diff = Math.abs(l - prevLum[i]);
-    motion[i] = clamp(motion[i] * 0.84 + diff * 2.6, 0, 1);
+    motion[i] = clamp(motion[i] * 0.84 + diff * 2.6, 0, 1); motionSum += motion[i];
     prevLum[i] = l; lum[i] = l;
     if (learning){
       bgLum[i] += (l - bgLum[i]) * (bgReady ? 0.16 : 0.35);
+    } else if (camMove > 0.16){
+      bgLum[i] += (l - bgLum[i]) * 0.09;    /* camera andando: fundo reaprende rapido */
     } else if (motion[i] < 0.12){
       bgLum[i] += (l - bgLum[i]) * 0.006;   /* fundo acompanha a luz devagarinho */
     }
     fgF[i] = clamp(Math.abs(l - bgLum[i]) * 2.5 - 0.05, 0, 1);
   }
+  camMove += (motionSum / lum.length - camMove) * 0.12;
   if (!bgReady && now > 600) bgReady = true;
   for (var y = 0; y < rows; y++){
     for (var x = 0; x < cols; x++){
@@ -267,9 +281,9 @@ function drawVideoGhost(){
   ctx.restore();
   /* banho verde de fosforo por cima do video */
   ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = "#8ff5b8"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#57b97f"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "rgba(0,16,7,0.30)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "rgba(0,14,6,0.52)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
 var lastT = 0, acc = 0;
@@ -284,7 +298,7 @@ function frame(now){
   if (camOn || fileMode) readScene(now); else ambientScene(now);
 
   /* gotas: movimento acelera, frente (o que difere do fundo) segura */
-  var decay = Math.exp(-dt * 1.35);
+  var decay = Math.exp(-dt * 2.1);
   for (var i = 0; i < bright.length; i++) bright[i] *= decay;
   for (var d = 0; d < drops.length; d++){
     var drop = drops[d];
@@ -300,7 +314,7 @@ function frame(now){
     if (drop.y > rows + 4){
       drop.y = -Math.random() * 14;
       drop.speed = 6 + Math.random() * 10;
-      drop.wait = Math.random() * (motion[head] > 0.3 ? 0.2 : 1.6);
+      drop.wait = 0.4 + Math.random() * (motion[head] > 0.3 ? 0.5 : 2.4);
     }
   }
 
@@ -311,11 +325,13 @@ function frame(now){
   for (var y = 0; y < rows; y++){
     for (var x = 0; x < cols; x++){
       var idx = y * cols + x;
+      var fg = fgF[idx] * (camMove > 0.16 ? 0.25 : 1);
       var base = mode === "matrix"
-        ? 0.03 + lum[idx] * 0.82 + edgeF[idx] * 0.55 + fgF[idx] * 0.25
-        : 0.02 + lum[idx] * 0.16 + edgeF[idx] * 0.9 + fgF[idx] * 0.45;
-      var level = clamp(base + bright[idx] * 0.85 + motion[idx] * 0.5, 0, 1);
-      if (level < (mode === "matrix" ? 0.045 : 0.09)) continue;
+        ? (0.02 + lum[idx] * 0.62 + edgeF[idx] * 0.5 + fg * 0.22) * (fg < 0.1 && bgReady ? 0.55 : 1)
+        : 0.01 + lum[idx] * 0.10 + edgeF[idx] * 0.75 + fg * 0.38;
+      var level = clamp(base + bright[idx] * 0.8 + motion[idx] * 0.32, 0, 1);
+      level = Math.pow(level, 1.45);
+      if (level < (mode === "matrix" ? 0.05 : 0.10)) continue;
       if (Math.random() < 0.002 + motion[idx] * 0.09 + bright[idx] * 0.03)
         glyphIdx[idx] = (Math.random() * GLYPHS.length) | 0;
       var li = Math.min(LEVELS.length - 1, (level * LEVELS.length) | 0);
