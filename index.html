@@ -468,7 +468,10 @@ function startCamera(){
     gateErr.style.display = "block";
   });
 }
-startBtn.addEventListener("click", startCamera);
+startBtn.addEventListener("click", function(){
+  if (stream || fileMode){ goCamera(); return; }
+  startCamera();
+});
 
 document.getElementById("flipBtn").addEventListener("click", function(){
   facing = facing === "environment" ? "user" : "environment";
@@ -604,6 +607,33 @@ document.getElementById("infoBtn").addEventListener("click", function(){
 document.getElementById("infoClose").addEventListener("click", function(){
   document.getElementById("info").classList.remove("on");
 });
+/* arrasto pro lado: volta pro menu / retorna pra camera (sem desligar) */
+var swipeX = null, swipeY = null;
+function goMenu(){
+  document.getElementById("cfg").classList.remove("on");
+  document.getElementById("info").classList.remove("on");
+  bar.classList.remove("on");
+  gate.classList.remove("hide");
+  if (stream || fileMode)
+    startBtn.innerHTML = "&gt; ./voltar_pra_camera <span class=\"cur\"></span>";
+}
+function goCamera(){
+  if (!stream && !fileMode) return;
+  gate.classList.add("hide"); bar.classList.add("on");
+}
+stage.addEventListener("touchstart", function(e){
+  if (e.target.closest("#bar,#cfg,#info,button")) { swipeX = null; return; }
+  swipeX = e.touches[0].clientX; swipeY = e.touches[0].clientY;
+}, { passive: true });
+stage.addEventListener("touchend", function(e){
+  if (swipeX === null) return;
+  var dx = e.changedTouches[0].clientX - swipeX;
+  var dy = e.changedTouches[0].clientY - swipeY;
+  swipeX = null;
+  if (Math.abs(dx) < 80 || Math.abs(dy) > 70) return;
+  if (dx > 0 && gate.classList.contains("hide")) goMenu();
+  else if (dx < 0 && !gate.classList.contains("hide")) goCamera();
+}, { passive: true });
 (function bootType(){
   var lines = ["> wake_up, neo...", "> the matrix has you",
                "> follow the white rabbit", "> knock, knock."];
