@@ -52,6 +52,8 @@
     text-shadow:0 0 6px rgba(120,255,175,.95),0 0 22px rgba(0,255,110,.55)}
   #gate p{margin:0;max-width:300px;font-size:14px;line-height:1.55;color:#8fe8ae;
     text-shadow:0 1px 4px #000}
+  #gate.bootWait #startBtn,#gate.bootWait #fileBtn{opacity:0;pointer-events:none}
+  #startBtn,#fileBtn{transition:opacity .4s}
   #startBtn{font:inherit;font-size:17px;font-weight:700;letter-spacing:.02em;cursor:pointer;
     color:#03130a;background:#5fffa6;border:0;border-radius:2px;padding:14px 22px;
     box-shadow:0 0 18px rgba(60,255,140,.65),0 4px 14px rgba(0,0,0,.6)}
@@ -131,7 +133,7 @@
   <div id="crt"></div>
   <div id="toast"></div>
 
-  <div id="gate">
+  <div id="gate" class="bootWait">
     <div id="boot"></div>
     <h1>MATRIX<br>CAM CODE</h1>
     <p>a chuva lê a cena: luz e contorno acendem o código,
@@ -745,21 +747,33 @@ stage.addEventListener("touchend", function(e){
   var lines = ["> wake_up, neo...", "> the matrix has you",
                "> follow the white rabbit", "> knock, knock."];
   var el = document.getElementById("boot"), li = 0, ci = 0, out = "";
+  var done = false, timer = null, tapped = false;
+  function finish(){
+    if (done) return; done = true;
+    clearTimeout(timer);
+    el.textContent = lines.join("\n");
+    document.getElementById("gate").classList.remove("bootWait");
+    var credit = "> criado por @rodrigofresno";
+    var cel = document.getElementById("credit"), ci2 = 0;
+    (function typeCredit(){
+      cel.textContent = credit.slice(0, ci2);
+      if (ci2 > 0 && credit[ci2 - 1] !== " ") keySound();
+      if (ci2++ <= credit.length) setTimeout(typeCredit, 46);
+    })();
+  }
+  document.getElementById("gate").addEventListener("click", function(e){
+    if (done) return;
+    if (!tapped){ tapped = true; keySound(); return; } /* 1o toque libera o som */
+    finish(); /* 2o toque interrompe a escrita */
+  });
   (function tick(){
-    if (li >= lines.length){
-      el.textContent = out;
-      var credit = "> criado por @rodrigofresno";
-      var cel = document.getElementById("credit"), ci2 = 0;
-      (function typeCredit(){
-        cel.textContent = credit.slice(0, ci2);
-        if (ci2++ <= credit.length) setTimeout(typeCredit, 46);
-      })();
-      return;
-    }
+    if (done) return;
+    if (li >= lines.length){ finish(); return; }
     if (ci <= lines[li].length){
       el.textContent = out + lines[li].slice(0, ci);
-      ci++; setTimeout(tick, 34);
-    } else { out += lines[li] + "\n"; li++; ci = 0; setTimeout(tick, 420); }
+      if (ci > 0 && lines[li][ci - 1] !== " ") keySound();
+      ci++; timer = setTimeout(tick, 40);
+    } else { out += lines[li] + "\n"; li++; ci = 0; timer = setTimeout(tick, 460); }
   })();
 })();
 resize();
