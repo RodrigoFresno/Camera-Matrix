@@ -541,7 +541,7 @@ function bar2(v, min, max){
   return out;
 }
 function drawCfg(){
-  document.getElementById("resBar").textContent = bar2(13.5 - cfg.cell, 0, 6);
+  document.getElementById("resBar").textContent = bar2(14.5 - cfg.cell, 0, 9);
   document.getElementById("rainBar").textContent = bar2(cfg.rain, 0.3, 2.2);
   document.getElementById("briBar").textContent = bar2(cfg.bright, 0.5, 1.6);
 }
@@ -556,8 +556,8 @@ document.getElementById("cfgBtn").addEventListener("click", function(){
 document.getElementById("cfgClose").addEventListener("click", function(){
   cfgEl.classList.remove("on");
 });
-document.getElementById("resP").addEventListener("click", function(){ stepCfg("cell", -0.5, 7.5, 13); });
-document.getElementById("resM").addEventListener("click", function(){ stepCfg("cell", 0.5, 7.5, 13); });
+document.getElementById("resP").addEventListener("click", function(){ stepCfg("cell", -0.5, 5.5, 14); });
+document.getElementById("resM").addEventListener("click", function(){ stepCfg("cell", 0.5, 5.5, 14); });
 document.getElementById("rainP").addEventListener("click", function(){ stepCfg("rain", 0.2, 0.3, 2.2); });
 document.getElementById("rainM").addEventListener("click", function(){ stepCfg("rain", -0.2, 0.3, 2.2); });
 document.getElementById("briP").addEventListener("click", function(){ stepCfg("bright", 0.1, 0.5, 1.6); });

@@ -1,5 +1,5 @@
-/* Matrix Cam Code - cache v12 */
-var CACHE = "matrix-cam-code-v12";
+/* Matrix Cam Code - cache v13 */
+var CACHE = "matrix-cam-code-v13";
 var FILES = ["./", "index.html", "manifest.webmanifest", "assets/icon512.png", "assets/icon180.png"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES); }).then(function(){ return self.skipWaiting(); }));
