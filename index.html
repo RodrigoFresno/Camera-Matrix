@@ -122,7 +122,7 @@ var stage = document.getElementById("stage"),
     modeLbl = document.getElementById("modeLbl");
 
 var W = 0, H = 0, DPR = 1, CELL = 13, cols = 0, rows = 0;
-var lum, prevLum, bgLum, motion, edgeF, gradX, fgF, bright, glyphIdx;
+var lum, lumS, prevLum, bgLum, motion, edgeF, detailF, gradX, fgF, bright, glyphIdx;
 var drops = [], sprites = [], spriteSize = 0;
 var facing = "environment", stream = null, camOn = false, fileMode = false;
 var mode = "cena";
@@ -172,13 +172,13 @@ function makeSprites(){
 function resize(){
   fitGlass();
   W = stage.clientWidth; H = stage.clientHeight;
-  DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-  CELL = W < 520 ? 14 : 16;
+  CELL = W < 520 ? 11 : 13;
   cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
   var n = cols * rows;
-  lum = new Float32Array(n); prevLum = new Float32Array(n); bgLum = new Float32Array(n);
-  motion = new Float32Array(n); edgeF = new Float32Array(n); gradX = new Float32Array(n);
+  lum = new Float32Array(n); lumS = new Float32Array(n); prevLum = new Float32Array(n); bgLum = new Float32Array(n);
+  motion = new Float32Array(n); edgeF = new Float32Array(n); detailF = new Float32Array(n); gradX = new Float32Array(n);
   fgF = new Float32Array(n); bright = new Float32Array(n);
   glyphIdx = new Uint16Array(n);
   for (var i = 0; i < n; i++) glyphIdx[i] = (Math.random() * GLYPHS.length) | 0;
@@ -236,7 +236,7 @@ function readScene(now){
     l = clamp((Math.pow(l * exposure, 0.82) - 0.07) / 0.78, 0, 1);
     var diff = Math.abs(l - prevLum[i]);
     motion[i] = clamp(motion[i] * 0.84 + diff * 2.6, 0, 1); motionSum += motion[i];
-    prevLum[i] = l; lum[i] = l;
+    prevLum[i] = l; lumS[i] += (l - lumS[i]) * 0.62; lum[i] = lumS[i];
     if (learning){
       bgLum[i] += (l - bgLum[i]) * (bgReady ? 0.16 : 0.35);
     } else if (camMove > 0.16){
@@ -254,7 +254,12 @@ function readScene(now){
       var gx = (x + 1 < cols ? lum[idx + 1] : lum[idx]) - lum[idx];
       var gy = (y + 1 < rows ? lum[idx + cols] : lum[idx]) - lum[idx];
       gradX[idx] = gx;
-      edgeF[idx] = clamp((Math.abs(gx) + Math.abs(gy)) * 3.2, 0, 1);
+      edgeF[idx] = clamp((Math.abs(gx) + Math.abs(gy)) * 3.6, 0, 1);
+      var avg = (lum[idx] + (x > 0 ? lum[idx - 1] : lum[idx]) +
+                 (x + 1 < cols ? lum[idx + 1] : lum[idx]) +
+                 (y > 0 ? lum[idx - cols] : lum[idx]) +
+                 (y + 1 < rows ? lum[idx + cols] : lum[idx])) / 5;
+      detailF[idx] = clamp((lum[idx] - avg) * 3.0, -0.35, 0.35);
     }
   }
   return true;
@@ -281,9 +286,9 @@ function drawVideoGhost(){
   ctx.restore();
   /* banho verde de fosforo por cima do video */
   ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = "#57b97f"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#6fce93"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "rgba(0,14,6,0.52)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "rgba(0,14,6,0.36)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
 var lastT = 0, acc = 0;
@@ -298,7 +303,7 @@ function frame(now){
   if (camOn || fileMode) readScene(now); else ambientScene(now);
 
   /* gotas: movimento acelera, frente (o que difere do fundo) segura */
-  var decay = Math.exp(-dt * 2.1);
+  var decay = Math.exp(-dt * 2.6);
   for (var i = 0; i < bright.length; i++) bright[i] *= decay;
   for (var d = 0; d < drops.length; d++){
     var drop = drops[d];
@@ -314,7 +319,7 @@ function frame(now){
     if (drop.y > rows + 4){
       drop.y = -Math.random() * 14;
       drop.speed = 6 + Math.random() * 10;
-      drop.wait = 0.4 + Math.random() * (motion[head] > 0.3 ? 0.5 : 2.4);
+      drop.wait = 0.6 + Math.random() * (motion[head] > 0.3 ? 0.6 : 3.0);
     }
   }
 
@@ -327,12 +332,12 @@ function frame(now){
       var idx = y * cols + x;
       var fg = fgF[idx] * (camMove > 0.16 ? 0.25 : 1);
       var base = mode === "matrix"
-        ? (0.02 + lum[idx] * 0.62 + edgeF[idx] * 0.5 + fg * 0.22) * (fg < 0.1 && bgReady ? 0.55 : 1)
-        : 0.01 + lum[idx] * 0.10 + edgeF[idx] * 0.75 + fg * 0.38;
-      var level = clamp(base + bright[idx] * 0.8 + motion[idx] * 0.32, 0, 1);
-      level = Math.pow(level, 1.45);
+        ? (0.02 + lum[idx] * 0.78 + edgeF[idx] * 0.55 + detailF[idx] * 0.45 + fg * 0.2) * (fg < 0.1 && bgReady ? 0.72 : 1)
+        : 0.01 + lum[idx] * 0.22 + edgeF[idx] * 0.95 + detailF[idx] * 0.5 + fg * 0.4;
+      var level = clamp(base + bright[idx] * 0.68 + motion[idx] * 0.3, 0, 1);
+      level = Math.pow(level, 1.3);
       if (level < (mode === "matrix" ? 0.05 : 0.10)) continue;
-      if (Math.random() < 0.002 + motion[idx] * 0.09 + bright[idx] * 0.03)
+      if (Math.random() < 0.0012 + motion[idx] * 0.07 + bright[idx] * 0.02)
         glyphIdx[idx] = (Math.random() * GLYPHS.length) | 0;
       var li = Math.min(LEVELS.length - 1, (level * LEVELS.length) | 0);
       /* movimento empurra o glyph pro lado, como se a cena esbarrasse na chuva */
