@@ -92,15 +92,24 @@
   #recDot{color:#ff3b30;display:none}
   #credit{position:absolute;left:26px;right:26px;bottom:22px;z-index:5;
     font-size:12.5px;color:#4d9a68;text-shadow:0 0 6px rgba(95,255,166,.45)}
-  #info{position:absolute;left:0;right:0;bottom:0;z-index:7;display:none;flex-direction:column;gap:12px;
-    background:#000803;border-top:1px solid #2fe06a;
-    box-shadow:0 -1px 14px rgba(47,224,106,.55);padding:14px 16px 16px;
-    font-size:14px;line-height:1.75;color:#9ff5bd}
+  #info{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;
+    background:rgba(0,5,2,.55);padding:22px}
   #info.on{display:flex}
-  body.embedded #info{padding-bottom:88px}
-  #info .ttl{color:#5fffa6;text-shadow:0 0 7px rgba(95,255,166,.8)}
-  #info button{align-self:flex-start;font:inherit;font-weight:700;cursor:pointer;color:#c9ffe0;
-    background:rgba(4,32,16,.65);border:1px solid rgba(95,255,166,.45);border-radius:2px;padding:8px 12px}
+  #info .term{position:relative;width:100%;max-width:340px;border-radius:22px;padding:26px 24px 20px;
+    background:radial-gradient(ellipse at 50% 42%, #0a2e18 0%, #051a0d 55%, #020d06 100%);
+    box-shadow:inset 0 0 42px rgba(0,0,0,.85), inset 0 0 90px rgba(20,120,60,.35),
+      0 0 26px rgba(60,255,140,.22), 0 0 0 2px rgba(70,200,120,.28);
+    font-family:"Courier New",Courier,monospace;font-weight:700;font-size:15px;line-height:1.55;
+    color:#b9ffd2;text-shadow:0 0 6px rgba(120,255,170,.95),0 0 18px rgba(60,255,140,.55),0 0 34px rgba(40,220,120,.35);
+    overflow:hidden}
+  #info .term::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px)}
+  #info .term::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;
+    background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%)}
+  #infoText{white-space:pre-wrap;min-height:230px;position:relative;z-index:1}
+  #info button{position:relative;z-index:1;margin-top:16px;font:inherit;font-weight:700;cursor:pointer;
+    color:#c9ffe0;background:rgba(0,30,15,.45);border:1px solid rgba(95,255,166,.55);
+    padding:7px 12px;text-shadow:0 0 6px rgba(95,255,166,.7)}
   #bar button{font-size:10.5px;white-space:nowrap;padding:11px 0;letter-spacing:-.3px}
 </style>
 </head>
@@ -138,13 +147,10 @@
   </div>
   </div>
   <div id="info">
-    <div class="ttl">&gt; info <span class="cur"></span></div>
-    <div>matrix cam code — a chuva lê a cena que você filma:<br>
-    luz e contorno acendem o código, o que se mexe<br>
-    empurra a queda, o fundo aprendido separa a frente.<br>
-    a imagem fica só no seu celular. nada é enviado.<br><br>
-    criado por Rodrigo Fresno<br>@rodrigofresno</div>
-    <button id="infoClose" type="button">[ fechar ]</button>
+    <div class="term">
+      <div id="infoText"></div>
+      <button id="infoClose" type="button">[ fechar ]</button>
+    </div>
   </div>
   <div id="cfg">
     <div class="ttl">&gt; config <span class="cur"></span></div>
@@ -628,10 +634,40 @@ function toggleRec(){
 }
 document.getElementById("recBtn").addEventListener("click", toggleRec);
 document.getElementById("recBtn2").addEventListener("click", toggleRec);
+var infoTimer = null;
+var INFO_LINES = [
+  "> wake_up, neo...",
+  "> matrix cam code",
+  "",
+  "a chuva le a cena que",
+  "voce filma: luz e contorno",
+  "acendem o codigo, o que",
+  "se mexe empurra a queda,",
+  "o fundo aprendido separa",
+  "a frente do fundo.",
+  "",
+  "a imagem fica so no seu",
+  "celular. nada e enviado.",
+  "",
+  "> criado por @rodrigofresno"
+];
+function typeInfo(){
+  var el = document.getElementById("infoText");
+  var full = INFO_LINES.join("\n"), i = 0;
+  clearInterval(infoTimer);
+  el.textContent = "";
+  infoTimer = setInterval(function(){
+    i += 1;
+    el.textContent = full.slice(0, i) + (i < full.length ? "\u2588" : "");
+    if (i >= full.length) clearInterval(infoTimer);
+  }, 34);
+}
 document.getElementById("infoBtn").addEventListener("click", function(){
   document.getElementById("info").classList.add("on");
+  typeInfo();
 });
 document.getElementById("infoClose").addEventListener("click", function(){
+  clearInterval(infoTimer);
   document.getElementById("info").classList.remove("on");
 });
 /* arrasto pro lado: volta pro menu / retorna pra camera (sem desligar) */
@@ -668,7 +704,7 @@ stage.addEventListener("touchend", function(e){
   (function tick(){
     if (li >= lines.length){
       el.textContent = out;
-      var credit = "> criado por Rodrigo Fresno @rodrigofresno";
+      var credit = "> criado por @rodrigofresno";
       var cel = document.getElementById("credit"), ci2 = 0;
       (function typeCredit(){
         cel.textContent = credit.slice(0, ci2);
