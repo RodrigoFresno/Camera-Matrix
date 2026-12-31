@@ -88,7 +88,7 @@
   #cfg button{font:inherit;font-weight:700;cursor:pointer;color:#c9ffe0;
     background:rgba(4,32,16,.65);border:1px solid rgba(95,255,166,.45);border-radius:2px;padding:6px 10px}
   #cfg button:active{transform:translateY(1px)}
-  #recBtn.rec{background:#ff3b30;border-color:#ff3b30;color:#fff;box-shadow:0 0 12px rgba(255,59,48,.8)}
+  #recBtn.rec,#bar button.rec{background:#ff3b30;border-color:#ff3b30;color:#fff;box-shadow:0 0 12px rgba(255,59,48,.8)}
   #recDot{color:#ff3b30;display:none}
   #credit{position:absolute;left:26px;right:26px;bottom:22px;z-index:5;
     font-size:12.5px;color:#4d9a68;text-shadow:0 0 6px rgba(95,255,166,.45)}
@@ -101,7 +101,7 @@
   #info .ttl{color:#5fffa6;text-shadow:0 0 7px rgba(95,255,166,.8)}
   #info button{align-self:flex-start;font:inherit;font-weight:700;cursor:pointer;color:#c9ffe0;
     background:rgba(4,32,16,.65);border:1px solid rgba(95,255,166,.45);border-radius:2px;padding:8px 12px}
-  #bar button{font-size:11px;white-space:nowrap;padding:11px 0;letter-spacing:-.3px}
+  #bar button{font-size:10.5px;white-space:nowrap;padding:11px 0;letter-spacing:-.3px}
 </style>
 </head>
 <body>
@@ -127,12 +127,13 @@
   <div id="bar">
     <div id="promptLine">neo@matrix:~/cam_code$ ./chuva --modo=<span id="promptMode">cena</span> <span id="recDot">●REC <span id="recTime">0:00</span></span> <span class="cur"></span></div>
     <div id="cmds">
-      <button id="flipBtn" type="button">[ virar ]</button>
-      <button id="modeBtn" type="button" class="on">[ <span id="modeLbl">cena</span> ]</button>
-      <button id="bgBtn" type="button">[ fundo ]</button>
-      <button id="shotBtn" type="button">[ foto ]</button>
-      <button id="cfgBtn" type="button">[ config ]</button>
-      <button id="infoBtn" type="button">[ info ]</button>
+      <button id="flipBtn" type="button">[virar]</button>
+      <button id="modeBtn" type="button" class="on">[<span id="modeLbl">cena</span>]</button>
+      <button id="bgBtn" type="button">[fundo]</button>
+      <button id="shotBtn" type="button">[foto]</button>
+      <button id="recBtn2" type="button">[●rec]</button>
+      <button id="cfgBtn" type="button">[config]</button>
+      <button id="infoBtn" type="button">[info]</button>
     </div>
   </div>
   </div>
@@ -150,6 +151,10 @@
     <div class="cfgRow"><span class="lbl">resolucao</span><button id="resM" type="button">[-]</button><span class="bar2" id="resBar"></span><button id="resP" type="button">[+]</button></div>
     <div class="cfgRow"><span class="lbl">chuva</span><button id="rainM" type="button">[-]</button><span class="bar2" id="rainBar"></span><button id="rainP" type="button">[+]</button></div>
     <div class="cfgRow"><span class="lbl">brilho</span><button id="briM" type="button">[-]</button><span class="bar2" id="briBar"></span><button id="briP" type="button">[+]</button></div>
+    <div class="cfgRow"><span class="lbl">cor</span><button id="corM" type="button">[-]</button><span class="bar2" id="corBar"></span><button id="corP" type="button">[+]</button></div>
+    <div class="cfgRow"><span class="lbl">contraste</span><button id="conM" type="button">[-]</button><span class="bar2" id="conBar"></span><button id="conP" type="button">[+]</button></div>
+    <div class="cfgRow"><span class="lbl">velocidade</span><button id="velM" type="button">[-]</button><span class="bar2" id="velBar"></span><button id="velP" type="button">[+]</button></div>
+    <div class="cfgRow"><span class="lbl">movimento</span><button id="movM" type="button">[-]</button><span class="bar2" id="movBar"></span><button id="movP" type="button">[+]</button></div>
     <div class="cfgRow"><button id="recBtn" type="button">[ ● gravar video ]</button><button id="cfgClose" type="button">[ fechar ]</button></div>
   </div>
 </div>
@@ -186,9 +191,9 @@ var stage = document.getElementById("stage"),
 var W = 0, H = 0, DPR = 1, CELL = 13, cols = 0, rows = 0;
 var lum, lumS, prevLum, bgLum, motion, edgeF, detailF, gradX, fgF, bright, glyphIdx;
 var drops = [], sprites = [], spriteSize = 0;
-var cfg = { cell: 9.5, rain: 1, bright: 1 };
+var cfg = { cell: 9.5, rain: 1, bright: 1, cor: 0, contraste: 1, vel: 1, mov: 1 };
 try { var saved = JSON.parse(localStorage.getItem("mcc_cfg") || "null");
-      if (saved) cfg = saved; } catch (e) {}
+      if (saved) for (var k in saved) cfg[k] = saved[k]; } catch (e) {}
 function saveCfg(){ try { localStorage.setItem("mcc_cfg", JSON.stringify(cfg)); } catch (e) {} }
 var facing = "environment", stream = null, camOn = false, fileMode = false;
 var mode = "cena";
@@ -348,11 +353,16 @@ function drawVideoGhost(){
   var r = coverRect(sw, sh);
   ctx.save();
   if (facing === "user" && !imgEl){ ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+  ctx.filter = "saturate(" + cfg.cor + ")";
   ctx.drawImage(src, r[0], r[1], r[2], r[3], 0, 0, canvas.width, canvas.height);
+  ctx.filter = "none";
   ctx.restore();
-  /* banho verde de fosforo por cima do video */
+  /* banho verde de fosforo; cor=0 tudo verde, cor=1 cor real */
   ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = "#6fce93"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  var mr = Math.round(111 + 144 * cfg.cor), mg = Math.round(206 + 49 * cfg.cor),
+      mb = Math.round(147 + 108 * cfg.cor);
+  ctx.fillStyle = "rgb(" + mr + "," + mg + "," + mb + ")";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = "source-over";
   ctx.fillStyle = "rgba(0,14,6,0.36)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
@@ -376,7 +386,7 @@ function frame(now){
     if (drop.wait > 0){ drop.wait -= dt; continue; }
     var hx = drop.x, hy = clamp(Math.floor(drop.y), 0, rows - 1);
     var head = hy * cols + hx;
-    var speed = drop.speed * (1 + motion[head] * 1.7) * (1 - fgF[head] * 0.45);
+    var speed = drop.speed * cfg.vel * (1 + motion[head] * 1.7 * cfg.mov) * (1 - fgF[head] * 0.45);
     var prevY = drop.y;
     drop.y += speed * dt;
     for (var yy = Math.floor(prevY); yy <= Math.floor(drop.y) && yy < rows; yy++){
@@ -400,8 +410,8 @@ function frame(now){
       var base = mode === "matrix"
         ? (0.02 + lum[idx] * 0.78 + edgeF[idx] * 0.55 + detailF[idx] * 0.45 + fg * 0.2) * (fg < 0.1 && bgReady ? 0.72 : 1)
         : 0.01 + lum[idx] * 0.22 + edgeF[idx] * 0.95 + detailF[idx] * 0.5 + fg * 0.4;
-      var level = clamp((base + bright[idx] * 0.68 + motion[idx] * 0.3) * cfg.bright, 0, 1);
-      level = Math.pow(level, 1.3);
+      var level = clamp((base + bright[idx] * 0.68 + motion[idx] * 0.3 * cfg.mov) * cfg.bright, 0, 1);
+      level = Math.pow(level, 0.7 + 0.6 * cfg.contraste);
       if (level < (mode === "matrix" ? 0.05 : 0.10)) continue;
       if (Math.random() < 0.0012 + motion[idx] * 0.07 + bright[idx] * 0.02)
         glyphIdx[idx] = (Math.random() * GLYPHS.length) | 0;
@@ -544,6 +554,10 @@ function drawCfg(){
   document.getElementById("resBar").textContent = bar2(14.5 - cfg.cell, 0, 9);
   document.getElementById("rainBar").textContent = bar2(cfg.rain, 0.3, 2.2);
   document.getElementById("briBar").textContent = bar2(cfg.bright, 0.5, 1.6);
+  document.getElementById("corBar").textContent = bar2(cfg.cor, 0, 1);
+  document.getElementById("conBar").textContent = bar2(cfg.contraste, 0.4, 2);
+  document.getElementById("velBar").textContent = bar2(cfg.vel, 0.3, 2.2);
+  document.getElementById("movBar").textContent = bar2(cfg.mov, 0, 2.4);
 }
 function stepCfg(key, d, min, max){
   cfg[key] = Math.round(clamp(cfg[key] + d, min, max) * 100) / 100;
@@ -562,9 +576,17 @@ document.getElementById("rainP").addEventListener("click", function(){ stepCfg("
 document.getElementById("rainM").addEventListener("click", function(){ stepCfg("rain", -0.2, 0.3, 2.2); });
 document.getElementById("briP").addEventListener("click", function(){ stepCfg("bright", 0.1, 0.5, 1.6); });
 document.getElementById("briM").addEventListener("click", function(){ stepCfg("bright", -0.1, 0.5, 1.6); });
+document.getElementById("corP").addEventListener("click", function(){ stepCfg("cor", 0.1, 0, 1); });
+document.getElementById("corM").addEventListener("click", function(){ stepCfg("cor", -0.1, 0, 1); });
+document.getElementById("conP").addEventListener("click", function(){ stepCfg("contraste", 0.1, 0.4, 2); });
+document.getElementById("conM").addEventListener("click", function(){ stepCfg("contraste", -0.1, 0.4, 2); });
+document.getElementById("velP").addEventListener("click", function(){ stepCfg("vel", 0.15, 0.3, 2.2); });
+document.getElementById("velM").addEventListener("click", function(){ stepCfg("vel", -0.15, 0.3, 2.2); });
+document.getElementById("movP").addEventListener("click", function(){ stepCfg("mov", 0.2, 0, 2.4); });
+document.getElementById("movM").addEventListener("click", function(){ stepCfg("mov", -0.2, 0, 2.4); });
 var recorder = null, recChunks = [], recStart = 0, recTimer = null;
-document.getElementById("recBtn").addEventListener("click", function(){
-  var btn = this;
+function toggleRec(){
+  var btn = document.getElementById("recBtn"), btn2 = document.getElementById("recBtn2");
   if (recorder && recorder.state === "recording"){ recorder.stop(); return; }
   if (!window.MediaRecorder || !canvas.captureStream){
     showToast("> gravar video nao rola neste navegador", 2600); return;
@@ -579,6 +601,7 @@ document.getElementById("recBtn").addEventListener("click", function(){
     clearInterval(recTimer);
     document.getElementById("recDot").style.display = "none";
     btn.classList.remove("rec"); btn.textContent = "[ ● gravar video ]";
+    btn2.classList.remove("rec"); btn2.textContent = "[●rec]";
     var ext = (recorder.mimeType || "").indexOf("mp4") >= 0 ? "mp4" : "webm";
     var file = new File(recChunks, "matrix-cam-code." + ext,
                         { type: recorder.mimeType || "video/" + ext });
@@ -594,14 +617,17 @@ document.getElementById("recBtn").addEventListener("click", function(){
   recStart = Date.now();
   document.getElementById("recDot").style.display = "inline";
   btn.classList.add("rec"); btn.textContent = "[ ■ parar ]";
+  btn2.classList.add("rec"); btn2.textContent = "[■parar]";
   cfgEl.classList.remove("on");
   recTimer = setInterval(function(){
     var sec = Math.floor((Date.now() - recStart) / 1000);
     document.getElementById("recTime").textContent =
       Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2);
   }, 500);
-  showToast("> gravando... abre [ config ] pra parar", 2400);
-});
+  showToast("> gravando... toca [ ■ parar ] pra parar", 2400);
+}
+document.getElementById("recBtn").addEventListener("click", toggleRec);
+document.getElementById("recBtn2").addEventListener("click", toggleRec);
 document.getElementById("infoBtn").addEventListener("click", function(){
   document.getElementById("info").classList.add("on");
 });
