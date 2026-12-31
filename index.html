@@ -133,12 +133,12 @@
   <div id="crt"></div>
   <div id="toast"></div>
 
-  <div id="gate" class="bootWait">
+  <div id="gate">
     <div id="boot"></div>
     <h1>MATRIX<br>CAM CODE</h1>
     <p>a chuva lê a cena: luz e contorno acendem o código,
        o que se mexe empurra e acelera a queda.</p>
-    <button id="startBtn" type="button">&gt; ./ligar_camera <span class="cur"></span></button>
+    <button id="startBtn" type="button">&gt; permissao_da_camera <span class="cur"></span></button>
     <p id="gateErr"></p>
     <button id="fileBtn" type="button">&gt; testar_com_foto_ou_video</button>
     <p class="small">imagem só no seu celular. nada é enviado.</p>
@@ -462,7 +462,8 @@ function stopStream(){
 function wakeLock(){
   if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function(){});
 }
-function startCamera(){
+var bootPhase = "perm"; /* perm -> boot -> entrar */
+function startCamera(afterPerm){
   gateErr.style.display = "none";
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     gateErr.textContent = "Este navegador não liberou a câmera aqui dentro. " +
@@ -480,8 +481,11 @@ function startCamera(){
     return video.play();
   }).then(function(){
     camOn = true; bgReady = false; learnUntil = performance.now() + 1400;
-    gate.classList.add("hide"); bar.classList.add("on");
-    startBtn.innerHTML = "&gt; ./ligar_camera <span class=\"cur\"></span>";
+    if (afterPerm){ afterPerm(); }
+    else {
+      gate.classList.add("hide"); bar.classList.add("on");
+      startBtn.innerHTML = "&gt; ./ligar_camera <span class=\"cur\"></span>";
+    }
     wakeLock();
     showToast("> aprendendo o fundo... paradinho 1s", 2000);
     var track = stream && stream.getVideoTracks()[0];
@@ -499,6 +503,16 @@ function startCamera(){
   });
 }
 startBtn.addEventListener("click", function(){
+  if (bootPhase === "perm" && !stream && !fileMode){
+    keySound(); /* esse toque libera o som */
+    startCamera(function(){
+      bootPhase = "boot";
+      gate.classList.add("bootWait");
+      startBtn.innerHTML = "&gt; entrar_na_camera <span class=\"cur\"></span>";
+      window.startBoot();
+    });
+    return;
+  }
   if (stream || fileMode){ goCamera(); return; }
   startCamera();
 });
@@ -743,15 +757,16 @@ stage.addEventListener("touchend", function(e){
   if (dx > 0 && gate.classList.contains("hide")) goMenu();
   else if (dx < 0 && !gate.classList.contains("hide")) goCamera();
 }, { passive: true });
-(function bootType(){
+window.startBoot = function(){
   var lines = ["> wake_up, neo...", "> the matrix has you",
                "> follow the white rabbit", "> knock, knock."];
   var el = document.getElementById("boot"), li = 0, ci = 0, out = "";
-  var done = false, timer = null, tapped = false;
+  var done = false, timer = null;
   function finish(){
     if (done) return; done = true;
     clearTimeout(timer);
     el.textContent = lines.join("\n");
+    bootPhase = "entrar";
     document.getElementById("gate").classList.remove("bootWait");
     var credit = "> criado por @rodrigofresno";
     var cel = document.getElementById("credit"), ci2 = 0;
@@ -762,9 +777,9 @@ stage.addEventListener("touchend", function(e){
     })();
   }
   document.getElementById("gate").addEventListener("click", function(e){
-    if (done) return;
-    if (!tapped){ tapped = true; keySound(); return; } /* 1o toque libera o som */
-    finish(); /* 2o toque interrompe a escrita */
+    if (done || bootPhase !== "boot") return;
+    if (e.target.closest("button")) return;
+    finish(); /* toque interrompe a escrita */
   });
   (function tick(){
     if (done) return;
@@ -775,7 +790,7 @@ stage.addEventListener("touchend", function(e){
       ci++; timer = setTimeout(tick, 40);
     } else { out += lines[li] + "\n"; li++; ci = 0; timer = setTimeout(tick, 460); }
   })();
-})();
+};
 resize();
 requestAnimationFrame(frame);
 
