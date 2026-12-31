@@ -68,24 +68,25 @@
   body.embedded #bar{padding-bottom:88px}
   #promptLine{font-size:13px;color:#5fffa6;white-space:nowrap;overflow:hidden;
     text-shadow:0 0 7px rgba(95,255,166,.8);margin-bottom:10px}
-  #cmds{display:flex;gap:6px}
+  #cmds{display:flex;gap:4px}
   #bar button{flex:1;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
     color:#c9ffe0;background:rgba(4,32,16,.65);border:1px solid rgba(95,255,166,.45);
     border-radius:2px;padding:11px 0;text-shadow:0 0 6px rgba(60,255,140,.6)}
   #bar button:active{transform:translateY(1px)}
   #bar button.on{background:#5fffa6;color:#03130a;text-shadow:none;
     box-shadow:0 0 12px rgba(95,255,166,.8)}
-  #cfg{position:absolute;left:0;right:0;bottom:0;z-index:7;display:none;flex-direction:column;gap:12px;
-    background:#000803;border-top:1px solid #2fe06a;
-    box-shadow:0 -1px 14px rgba(47,224,106,.55);padding:14px 16px 16px;font-size:14px;color:#9ff5bd}
+  #cfg{position:absolute;left:10px;right:10px;top:calc(max(env(safe-area-inset-top),47px) + 8px);
+    z-index:7;display:none;flex-direction:column;gap:8px;
+    background:rgba(0,8,3,.72);border:1px solid #2fe06a;border-radius:2px;
+    box-shadow:0 0 14px rgba(47,224,106,.45);padding:10px 12px;
+    font-size:13px;color:#9ff5bd;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   #cfg.on{display:flex}
-  body.embedded #cfg{padding-bottom:88px}
   #cfg .ttl{color:#5fffa6;text-shadow:0 0 7px rgba(95,255,166,.8)}
   .cfgRow{display:flex;align-items:center;gap:10px}
   .cfgRow .lbl{width:92px;color:#c9ffe0}
   .cfgRow .bar2{flex:1;letter-spacing:2px;color:#5fffa6;text-shadow:0 0 6px rgba(95,255,166,.7)}
   #cfg button{font:inherit;font-weight:700;cursor:pointer;color:#c9ffe0;
-    background:rgba(4,32,16,.65);border:1px solid rgba(95,255,166,.45);border-radius:2px;padding:8px 12px}
+    background:rgba(4,32,16,.65);border:1px solid rgba(95,255,166,.45);border-radius:2px;padding:6px 10px}
   #cfg button:active{transform:translateY(1px)}
   #recBtn.rec{background:#ff3b30;border-color:#ff3b30;color:#fff;box-shadow:0 0 12px rgba(255,59,48,.8)}
   #recDot{color:#ff3b30;display:none}
@@ -100,7 +101,7 @@
   #info .ttl{color:#5fffa6;text-shadow:0 0 7px rgba(95,255,166,.8)}
   #info button{align-self:flex-start;font:inherit;font-weight:700;cursor:pointer;color:#c9ffe0;
     background:rgba(4,32,16,.65);border:1px solid rgba(95,255,166,.45);border-radius:2px;padding:8px 12px}
-  #bar button{font-size:11.5px;white-space:nowrap;padding:11px 1px}
+  #bar button{font-size:11px;white-space:nowrap;padding:11px 0;letter-spacing:-.3px}
 </style>
 </head>
 <body>
