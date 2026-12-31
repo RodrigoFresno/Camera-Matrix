@@ -157,7 +157,7 @@ function makeSprites(){
       var c = document.createElement("canvas");
       c.width = c.height = spriteSize;
       var g = c.getContext("2d");
-      g.font = "700 " + Math.round(CELL * 1.18 * DPR) + "px 'Hiragino Sans','Noto Sans JP',monospace";
+      g.font = "700 " + Math.round(CELL * 1.08 * DPR) + "px 'Hiragino Sans','Noto Sans JP',monospace";
       g.textAlign = "center"; g.textBaseline = "middle";
       if (l >= 5){ g.shadowColor = "rgba(80,255,160,.9)"; g.shadowBlur = CELL * .55 * DPR; }
       g.fillStyle = LEVELS[l];
@@ -172,9 +172,9 @@ function makeSprites(){
 function resize(){
   fitGlass();
   W = stage.clientWidth; H = stage.clientHeight;
-  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  DPR = Math.min(window.devicePixelRatio || 1, 1.4);
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-  CELL = W < 520 ? 11 : 13;
+  CELL = W < 520 ? 9.5 : 12;
   cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
   var n = cols * rows;
   lum = new Float32Array(n); lumS = new Float32Array(n); prevLum = new Float32Array(n); bgLum = new Float32Array(n);
@@ -236,7 +236,7 @@ function readScene(now){
     l = clamp((Math.pow(l * exposure, 0.82) - 0.07) / 0.78, 0, 1);
     var diff = Math.abs(l - prevLum[i]);
     motion[i] = clamp(motion[i] * 0.84 + diff * 2.6, 0, 1); motionSum += motion[i];
-    prevLum[i] = l; lumS[i] += (l - lumS[i]) * 0.62; lum[i] = lumS[i];
+    prevLum[i] = l; lumS[i] += (l - lumS[i]) * 0.72; lum[i] = lumS[i];
     if (learning){
       bgLum[i] += (l - bgLum[i]) * (bgReady ? 0.16 : 0.35);
     } else if (camMove > 0.16){
@@ -254,12 +254,12 @@ function readScene(now){
       var gx = (x + 1 < cols ? lum[idx + 1] : lum[idx]) - lum[idx];
       var gy = (y + 1 < rows ? lum[idx + cols] : lum[idx]) - lum[idx];
       gradX[idx] = gx;
-      edgeF[idx] = clamp((Math.abs(gx) + Math.abs(gy)) * 3.6, 0, 1);
+      edgeF[idx] = clamp((Math.abs(gx) + Math.abs(gy)) * 4.0, 0, 1);
       var avg = (lum[idx] + (x > 0 ? lum[idx - 1] : lum[idx]) +
                  (x + 1 < cols ? lum[idx + 1] : lum[idx]) +
                  (y > 0 ? lum[idx - cols] : lum[idx]) +
                  (y + 1 < rows ? lum[idx + cols] : lum[idx])) / 5;
-      detailF[idx] = clamp((lum[idx] - avg) * 3.0, -0.35, 0.35);
+      detailF[idx] = clamp((lum[idx] - avg) * 3.6, -0.4, 0.4);
     }
   }
   return true;
