@@ -39,32 +39,42 @@
   #toast.on{opacity:1}
   /* tela de ligar */
   #gate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;
-    background:radial-gradient(ellipse 80% 60% at 50% 45%, rgba(0,0,0,.45), rgba(0,0,0,.85) 100%)}
+    align-items:flex-start;justify-content:center;gap:16px;
+    padding:calc(max(env(safe-area-inset-top),47px) + 10px) 26px 30px;text-align:left;
+    background:radial-gradient(ellipse 90% 70% at 50% 45%, rgba(0,0,0,.55), rgba(0,0,0,.88) 100%)}
+  #boot{font-size:14px;line-height:1.9;color:#7fe8a8;min-height:106px;
+    text-shadow:0 0 6px rgba(95,255,166,.6);white-space:pre-line}
+  .cur{display:inline-block;width:8px;height:15px;background:#5fffa6;vertical-align:-2px;
+    box-shadow:0 0 8px #5fffa6;animation:blink 1.06s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
   #gate.hide{display:none}
-  #gate h1{margin:0;font-size:26px;letter-spacing:.34em;text-indent:.34em;color:#eafff1;
+  #gate h1{margin:0;font-size:30px;letter-spacing:.18em;color:#eafff1;
     text-shadow:0 0 6px rgba(120,255,175,.95),0 0 22px rgba(0,255,110,.55)}
   #gate p{margin:0;max-width:300px;font-size:14px;line-height:1.55;color:#8fe8ae;
     text-shadow:0 1px 4px #000}
-  #startBtn{font:inherit;font-size:16px;font-weight:700;letter-spacing:.08em;cursor:pointer;
-    color:#03130a;background:#5fffa6;border:0;border-radius:999px;padding:15px 30px;
+  #startBtn{font:inherit;font-size:17px;font-weight:700;letter-spacing:.02em;cursor:pointer;
+    color:#03130a;background:#5fffa6;border:0;border-radius:2px;padding:14px 22px;
     box-shadow:0 0 18px rgba(60,255,140,.65),0 4px 14px rgba(0,0,0,.6)}
   #startBtn:active{transform:translateY(2px);box-shadow:0 0 10px rgba(60,255,140,.5)}
   #gate .small{font-size:12px;color:#5da878}
   #gateErr{display:none;max-width:320px;font-size:13.5px;line-height:1.6;color:#ffd9a8}
-  #fileBtn{font:inherit;font-size:13px;cursor:pointer;color:#9ff5bd;background:transparent;
-    border:1px solid rgba(95,255,166,.55);border-radius:999px;padding:9px 18px}
+  #fileBtn{font:inherit;font-size:13.5px;cursor:pointer;color:#9ff5bd;background:transparent;
+    border:0;padding:6px 0;text-shadow:0 0 6px rgba(95,255,166,.6)}
   /* barra de baixo colada no fundo do vidro, sem almofada preta */
-  #bar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:none;
-    background:linear-gradient(180deg,rgba(0,10,4,0),rgba(0,8,3,.88) 34%);
-    padding:26px 8px 8px}
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:none;flex-direction:column;
+    background:rgba(0,8,3,.94);border-top:1px solid #2fe06a;
+    box-shadow:0 -1px 14px rgba(47,224,106,.55);padding:10px 12px 12px}
   #bar.on{display:flex}
-  #bar button{flex:1;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
-    color:#c9ffe0;background:rgba(4,32,16,.72);border:1px solid rgba(95,255,166,.4);
-    border-radius:12px;padding:11px 2px;margin:0 4px;text-shadow:0 0 6px rgba(60,255,140,.6)}
-  #bar button:active{background:rgba(20,90,45,.9);transform:translateY(1px)}
   body.embedded #bar{padding-bottom:88px}
-  #bar button b{display:block;font-size:17px;line-height:1.15;font-weight:400}
+  #promptLine{font-size:13px;color:#5fffa6;white-space:nowrap;overflow:hidden;
+    text-shadow:0 0 7px rgba(95,255,166,.8);margin-bottom:10px}
+  #cmds{display:flex;gap:6px}
+  #bar button{flex:1;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    color:#c9ffe0;background:rgba(4,32,16,.65);border:1px solid rgba(95,255,166,.45);
+    border-radius:2px;padding:11px 0;text-shadow:0 0 6px rgba(60,255,140,.6)}
+  #bar button:active{transform:translateY(1px)}
+  #bar button.on{background:#5fffa6;color:#03130a;text-shadow:none;
+    box-shadow:0 0 12px rgba(95,255,166,.8)}
 </style>
 </head>
 <body>
@@ -75,21 +85,25 @@
   <div id="toast"></div>
 
   <div id="gate">
+    <div id="boot"></div>
     <h1>MATRIX<br>CAM CODE</h1>
-    <p>A chuva lê a cena: a luz e os contornos acendem o código,
+    <p>a chuva lê a cena: luz e contorno acendem o código,
        o que se mexe empurra e acelera a queda.</p>
-    <button id="startBtn" type="button">Ligar a câmera</button>
+    <button id="startBtn" type="button">&gt; ./ligar_camera <span class="cur"></span></button>
     <p id="gateErr"></p>
-    <button id="fileBtn" type="button">testar com uma foto ou vídeo</button>
-    <p class="small">A imagem fica só no seu celular. Nada é enviado pra lugar nenhum.</p>
+    <button id="fileBtn" type="button">&gt; testar_com_foto_ou_video</button>
+    <p class="small">imagem só no seu celular. nada é enviado.</p>
     <input id="fileIn" type="file" accept="image/*,video/*" hidden>
   </div>
 
   <div id="bar">
-    <button id="flipBtn" type="button"><b>⇄</b>virar</button>
-    <button id="modeBtn" type="button"><b>▦</b><span id="modeLbl">modo cena</span></button>
-    <button id="bgBtn" type="button"><b>◎</b>aprender fundo</button>
-    <button id="shotBtn" type="button"><b>●</b>foto</button>
+    <div id="promptLine">neo@matrix:~/cam_code$ ./chuva --modo=<span id="promptMode">cena</span> <span class="cur"></span></div>
+    <div id="cmds">
+      <button id="flipBtn" type="button">[ virar ]</button>
+      <button id="modeBtn" type="button" class="on">[ <span id="modeLbl">cena</span> ]</button>
+      <button id="bgBtn" type="button">[ fundo ]</button>
+      <button id="shotBtn" type="button">[ foto ]</button>
+    </div>
   </div>
 </div>
 
@@ -119,7 +133,8 @@ var stage = document.getElementById("stage"),
     startBtn = document.getElementById("startBtn"),
     bar = document.getElementById("bar"),
     toast = document.getElementById("toast"),
-    modeLbl = document.getElementById("modeLbl");
+    modeLbl = document.getElementById("modeLbl"),
+    promptMode = document.getElementById("promptMode");
 
 var W = 0, H = 0, DPR = 1, CELL = 13, cols = 0, rows = 0;
 var lum, lumS, prevLum, bgLum, motion, edgeF, detailF, gradX, fgF, bright, glyphIdx;
@@ -269,8 +284,8 @@ function ambientScene(t){
   for (var y = 0; y < rows; y++){
     for (var x = 0; x < cols; x++){
       var idx = y * cols + x;
-      lum[idx] = 0.16 + 0.13 * Math.sin(x * 0.35 + t * 0.0006) * Math.sin(y * 0.22 - t * 0.0004);
-      edgeF[idx] = 0.08; motion[idx] *= 0.9; fgF[idx] = 0; gradX[idx] = 0;
+      lum[idx] = 0.38 + 0.2 * Math.sin(x * 0.35 + t * 0.0006) * Math.sin(y * 0.22 - t * 0.0004);
+      edgeF[idx] = 0.2; motion[idx] *= 0.9; fgF[idx] = 0; gradX[idx] = 0;
     }
   }
 }
@@ -375,7 +390,7 @@ function startCamera(){
     gateErr.style.display = "block";
     return;
   }
-  startBtn.textContent = "pedindo permissão…";
+  startBtn.innerHTML = "&gt; pedindo_permissao...";
   navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }
@@ -386,17 +401,17 @@ function startCamera(){
   }).then(function(){
     camOn = true; bgReady = false; learnUntil = performance.now() + 1400;
     gate.classList.add("hide"); bar.classList.add("on");
-    startBtn.textContent = "Ligar a câmera";
+    startBtn.innerHTML = "&gt; ./ligar_camera <span class=\"cur\"></span>";
     wakeLock();
-    showToast("aprendendo o fundo… fica paradinho 1 segundo", 2000);
+    showToast("> aprendendo o fundo... paradinho 1s", 2000);
     var track = stream && stream.getVideoTracks()[0];
     if (track) track.onended = function(){
       if (!camOn) return;
       stopStream(); bar.classList.remove("on"); gate.classList.remove("hide");
-      startBtn.textContent = "Religar a câmera";
+      startBtn.innerHTML = "&gt; ./religar_camera <span class=\"cur\"></span>";
     };
   }).catch(function(err){
-    startBtn.textContent = "Ligar a câmera";
+    startBtn.innerHTML = "&gt; ./ligar_camera <span class=\"cur\"></span>";
     gateErr.textContent = err && err.name === "NotAllowedError"
       ? "A permissão da câmera foi negada. Libera em Ajustes → Safari → Câmera (ou no cadeado da barra de endereço) e toca de novo."
       : "Não consegui abrir a câmera (" + (err && err.name ? err.name : "erro") + "). Fecha outros apps que estejam usando ela e tenta de novo.";
@@ -411,13 +426,14 @@ document.getElementById("flipBtn").addEventListener("click", function(){
 });
 document.getElementById("modeBtn").addEventListener("click", function(){
   mode = mode === "cena" ? "matrix" : "cena";
-  modeLbl.textContent = mode === "cena" ? "modo cena" : "modo matrix";
-  showToast(mode === "cena" ? "modo cena: você vê o lugar + a chuva"
-                            : "modo matrix: a cena vira só código", 2200);
+  modeLbl.textContent = mode;
+  promptMode.textContent = mode;
+  showToast(mode === "cena" ? "> modo=cena: o lugar + a chuva"
+                            : "> modo=matrix: a cena vira só código", 2200);
 });
 document.getElementById("bgBtn").addEventListener("click", function(){
   learnUntil = performance.now() + 1400;
-  showToast("aprendendo o fundo de novo… paradinho", 1800);
+  showToast("> reaprendendo o fundo... paradinho", 1800);
 });
 document.getElementById("shotBtn").addEventListener("click", function(){
   canvas.toBlob(function(blob){
@@ -453,7 +469,7 @@ fileIn.addEventListener("change", function(){
       imgEl = im; fileMode = true; bgReady = false;
       learnUntil = performance.now() + 800;
       gate.classList.add("hide"); bar.classList.add("on");
-      showToast("foto virando código — no modo matrix ela aparece inteira", 2800);
+      showToast("> foto virando código — modo matrix mostra inteira", 2800);
     };
     im.src = url;
   }
@@ -463,6 +479,18 @@ document.addEventListener("visibilitychange", function(){
   if (!document.hidden && camOn) wakeLock();
 });
 
+(function bootType(){
+  var lines = ["> wake_up, neo...", "> the matrix has you",
+               "> follow the white rabbit", "> knock, knock."];
+  var el = document.getElementById("boot"), li = 0, ci = 0, out = "";
+  (function tick(){
+    if (li >= lines.length){ el.textContent = out; return; }
+    if (ci <= lines[li].length){
+      el.textContent = out + lines[li].slice(0, ci);
+      ci++; setTimeout(tick, 34);
+    } else { out += lines[li] + "\n"; li++; ci = 0; setTimeout(tick, 420); }
+  })();
+})();
 resize();
 requestAnimationFrame(frame);
 
