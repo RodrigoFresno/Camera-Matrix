@@ -1,5 +1,5 @@
-/* Matrix Cam Code - cache v29 */
-var CACHE = "matrix-cam-code-v29";
+/* Matrix Cam Code - cache v30 */
+var CACHE = "matrix-cam-code-v30";
 var FILES = ["./", "index.html", "manifest.webmanifest", "assets/icon512.png", "assets/icon180.png", "assets/gota1.mp3", "assets/gota2.mp3"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES); }).then(function(){ return self.skipWaiting(); }));
