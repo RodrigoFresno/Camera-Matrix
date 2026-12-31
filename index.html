@@ -92,22 +92,25 @@
   #recDot{color:#ff3b30;display:none}
   #credit{position:absolute;left:26px;right:26px;bottom:22px;z-index:5;
     font-size:12.5px;color:#4d9a68;text-shadow:0 0 6px rgba(95,255,166,.45)}
-  #info{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;
-    background:rgba(0,5,2,.55);padding:22px}
+  #info{position:absolute;left:0;right:0;bottom:0;z-index:7;display:none;justify-content:center;
+    padding:0 14px 84px;pointer-events:none}
   #info.on{display:flex}
-  #info .term{position:relative;width:100%;max-width:340px;border-radius:22px;padding:26px 24px 20px;
+  body.embedded #info{padding-bottom:170px}
+  @keyframes termUp{from{transform:translateY(112%)}to{transform:translateY(0)}}
+  #info .term{position:relative;width:100%;height:46vh;max-height:410px;display:flex;flex-direction:column;border-radius:22px;
+    padding:24px 24px 18px;pointer-events:auto;animation:termUp .45s cubic-bezier(.2,.9,.25,1);
     background:radial-gradient(ellipse at 50% 42%, #0a2e18 0%, #051a0d 55%, #020d06 100%);
     box-shadow:inset 0 0 42px rgba(0,0,0,.85), inset 0 0 90px rgba(20,120,60,.35),
       0 0 26px rgba(60,255,140,.22), 0 0 0 2px rgba(70,200,120,.28);
-    font-family:"Courier New",Courier,monospace;font-weight:700;font-size:15px;line-height:1.55;
+    font-family:"Courier New",Courier,monospace;font-weight:700;font-size:14px;line-height:1.5;
     color:#b9ffd2;text-shadow:0 0 6px rgba(120,255,170,.95),0 0 18px rgba(60,255,140,.55),0 0 34px rgba(40,220,120,.35);
     overflow:hidden}
   #info .term::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;
     background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px)}
   #info .term::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;
     background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%)}
-  #infoText{white-space:pre-wrap;min-height:230px;position:relative;z-index:1}
-  #info button{position:relative;z-index:1;margin-top:16px;font:inherit;font-weight:700;cursor:pointer;
+  #infoText{white-space:pre-wrap;position:relative;z-index:1}
+  #info button{position:relative;z-index:1;margin-top:auto;align-self:flex-start;font:inherit;font-weight:700;cursor:pointer;
     color:#c9ffe0;background:rgba(0,30,15,.45);border:1px solid rgba(95,255,166,.55);
     padding:7px 12px;text-shadow:0 0 6px rgba(95,255,166,.7)}
   #bar button{font-size:10.5px;white-space:nowrap;padding:11px 0;letter-spacing:-.3px}
