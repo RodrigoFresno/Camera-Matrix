@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<!-- Preset Rodrigo: black-translucent + cover, sem faixa preta em cima -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Câmera Matrix">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon512.png">
+<title>Câmera Matrix</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000;overscroll-behavior:none}
+  body{font-family:"Courier New",Courier,monospace;color:#b9ffd2;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  /* Preset Rodrigo: palco na altura FISICA em standalone retrato,
+     ancorado no topo fisico, sem translate; html/body destravados. */
+  html.full-glass,html.full-glass body{height:var(--app-h,100dvh);min-height:var(--app-h,100dvh)}
+  #stage{position:fixed;top:0;left:0;right:0;height:100dvh;background:#010603;overflow:hidden}
+  html.full-glass #stage{height:var(--app-h,100dvh)}
+  #view{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+  /* fosforo: scanlines + vinheta, sem custo no loop */
+  #crt{position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:
+      radial-gradient(ellipse 92% 88% at 50% 46%, transparent 58%, rgba(0,0,0,.55) 100%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px)}
+  #toast{position:absolute;left:50%;transform:translateX(-50%);z-index:6;
+    top:calc(max(env(safe-area-inset-top),47px) + 6px);
+    max-width:88%;text-align:center;font-size:13px;font-weight:700;letter-spacing:.04em;
+    color:#d9ffe6;text-shadow:0 0 8px rgba(60,255,140,.85),0 1px 3px #000;
+    opacity:0;transition:opacity .35s;pointer-events:none}
+  #toast.on{opacity:1}
+  /* tela de ligar */
+  #gate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;
+    background:radial-gradient(ellipse 80% 60% at 50% 45%, rgba(0,0,0,.45), rgba(0,0,0,.85) 100%)}
+  #gate.hide{display:none}
+  #gate h1{margin:0;font-size:26px;letter-spacing:.34em;text-indent:.34em;color:#eafff1;
+    text-shadow:0 0 6px rgba(120,255,175,.95),0 0 22px rgba(0,255,110,.55)}
+  #gate p{margin:0;max-width:300px;font-size:14px;line-height:1.55;color:#8fe8ae;
+    text-shadow:0 1px 4px #000}
+  #startBtn{font:inherit;font-size:16px;font-weight:700;letter-spacing:.08em;cursor:pointer;
+    color:#03130a;background:#5fffa6;border:0;border-radius:999px;padding:15px 30px;
+    box-shadow:0 0 18px rgba(60,255,140,.65),0 4px 14px rgba(0,0,0,.6)}
+  #startBtn:active{transform:translateY(2px);box-shadow:0 0 10px rgba(60,255,140,.5)}
+  #gate .small{font-size:12px;color:#5da878}
+  #gateErr{display:none;max-width:320px;font-size:13.5px;line-height:1.6;color:#ffd9a8}
+  #fileBtn{font:inherit;font-size:13px;cursor:pointer;color:#9ff5bd;background:transparent;
+    border:1px solid rgba(95,255,166,.55);border-radius:999px;padding:9px 18px}
+  /* barra de baixo colada no fundo do vidro, sem almofada preta */
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:none;
+    background:linear-gradient(180deg,rgba(0,10,4,0),rgba(0,8,3,.88) 34%);
+    padding:26px 8px 8px}
+  #bar.on{display:flex}
+  #bar button{flex:1;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;
+    color:#c9ffe0;background:rgba(4,32,16,.72);border:1px solid rgba(95,255,166,.4);
+    border-radius:12px;padding:11px 2px;margin:0 4px;text-shadow:0 0 6px rgba(60,255,140,.6)}
+  #bar button:active{background:rgba(20,90,45,.9);transform:translateY(1px)}
+  #bar button b{display:block;font-size:17px;line-height:1.15;font-weight:400}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <video id="video" playsinline muted autoplay></video>
+  <div id="crt"></div>
+  <div id="toast"></div>
+
+  <div id="gate">
+    <h1>MATRIX</h1>
+    <p>A chuva lê a cena: a luz e os contornos acendem o código,
+       o que se mexe empurra e acelera a queda.</p>
+    <button id="startBtn" type="button">Ligar a câmera</button>
+    <p id="gateErr"></p>
+    <button id="fileBtn" type="button">testar com uma foto ou vídeo</button>
+    <p class="small">A imagem fica só no seu celular. Nada é enviado pra lugar nenhum.</p>
+    <input id="fileIn" type="file" accept="image/*,video/*" hidden>
+  </div>
+
+  <div id="bar">
+    <button id="flipBtn" type="button"><b>⇄</b>virar</button>
+    <button id="modeBtn" type="button"><b>▦</b><span id="modeLbl">modo cena</span></button>
+    <button id="bgBtn" type="button"><b>◎</b>aprender fundo</button>
+    <button id="shotBtn" type="button"><b>●</b>foto</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   CAMERA MATRIX v1
+   A chuva interage com a cena de verdade, em 3 leituras por quadro
+   (grade pequena, do tamanho dos glyphs -- leve no iPhone):
+   1. LUZ + CONTORNO: celula clara / borda da cena acende o glyph.
+   2. MOVIMENTO: diferenca entre quadros empurra, embaralha e
+      acelera a chuva onde algo se mexeu.
+   3. FUNDO APRENDIDO: media lenta do cenario; o que difere do
+      fundo (pessoa, objeto) segura a chuva e brilha mais --
+      e assim que os camera tricks separam frente e fundo.
+   ================================================================ */
+var GLYPHS = "ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍﾔﾙﾚﾛﾝ0123456789Z:=*+-<>|";
+var LEVELS = ["#062b16","#0a4a24","#0f7a38","#17b34e","#2fe06a","#5fffa6","#a8ffd0","#eafff1"];
+
+var stage = document.getElementById("stage"),
+    canvas = document.getElementById("view"),
+    ctx = canvas.getContext("2d"),
+    video = document.getElementById("video"),
+    gate = document.getElementById("gate"),
+    gateErr = document.getElementById("gateErr"),
+    startBtn = document.getElementById("startBtn"),
+    bar = document.getElementById("bar"),
+    toast = document.getElementById("toast"),
+    modeLbl = document.getElementById("modeLbl");
+
+var W = 0, H = 0, DPR = 1, CELL = 13, cols = 0, rows = 0;
+var lum, prevLum, bgLum, motion, edgeF, gradX, fgF, bright, glyphIdx;
+var drops = [], sprites = [], spriteSize = 0;
+var facing = "environment", stream = null, camOn = false, fileMode = false;
+var mode = "cena";           /* cena = video fantasma + chuva | matrix = so codigo */
+var learnUntil = 0, bgReady = false, lastVideoTime = -1, toastTimer = 0;
+var aCanvas = document.createElement("canvas");
+var aCtx = aCanvas.getContext("2d", { willReadFrequently: true });
+var imgEl = null;            /* foto de teste */
+
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+
+/* ---------- Preset Rodrigo: altura fisica em standalone ---------- */
+function fitGlass(){
+  var standalone = window.navigator.standalone === true ||
+    window.matchMedia("(display-mode: standalone)").matches;
+  var embedded = window.self !== window.top;
+  if (standalone && !embedded && window.innerHeight < window.screen.height) {
+    document.documentElement.style.setProperty("--app-h", window.screen.height + "px");
+    document.documentElement.classList.add("full-glass");
+  } else {
+    document.documentElement.classList.remove("full-glass");
+  }
+}
+
+function makeSprites(){
+  sprites = [];
+  spriteSize = Math.ceil(CELL * 2.3 * DPR);
+  for (var l = 0; l < LEVELS.length; l++){
+    var set = [];
+    for (var i = 0; i < GLYPHS.length; i++){
+      var c = document.createElement("canvas");
+      c.width = c.height = spriteSize;
+      var g = c.getContext("2d");
+      g.font = "700 " + Math.round(CELL * 1.55 * DPR) + "px 'Hiragino Sans','Noto Sans JP',monospace";
+      g.textAlign = "center"; g.textBaseline = "middle";
+      if (l >= 5){ g.shadowColor = "rgba(80,255,160,.9)"; g.shadowBlur = CELL * .55 * DPR; }
+      g.fillStyle = LEVELS[l];
+      g.fillText(GLYPHS[i], spriteSize / 2, spriteSize / 2);
+      if (l >= 6) g.fillText(GLYPHS[i], spriteSize / 2, spriteSize / 2);
+      set.push(c);
+    }
+    sprites.push(set);
+  }
+}
+
+function resize(){
+  fitGlass();
+  W = stage.clientWidth; H = stage.clientHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  CELL = W < 520 ? 13 : 16;
+  cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
+  var n = cols * rows;
+  lum = new Float32Array(n); prevLum = new Float32Array(n); bgLum = new Float32Array(n);
+  motion = new Float32Array(n); edgeF = new Float32Array(n); gradX = new Float32Array(n);
+  fgF = new Float32Array(n); bright = new Float32Array(n);
+  glyphIdx = new Uint16Array(n);
+  for (var i = 0; i < n; i++) glyphIdx[i] = (Math.random() * GLYPHS.length) | 0;
+  aCanvas.width = cols; aCanvas.height = rows;
+  bgReady = false; lastVideoTime = -1;
+  drops = [];
+  for (var x = 0; x < cols; x++){
+    drops.push({ x: x, y: Math.random() * rows, speed: 7 + Math.random() * 9, wait: Math.random() * 2 });
+    drops.push({ x: x, y: Math.random() * rows - rows, speed: 5 + Math.random() * 8, wait: Math.random() * 4 });
+  }
+  makeSprites();
+}
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", function(){ setTimeout(resize, 250); });
+
+function showToast(msg, ms){
+  toast.textContent = msg; toast.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.classList.remove("on"); }, ms || 2600);
+}
+
+/* ---------- leitura da cena ---------- */
+function sourceSize(){
+  if (imgEl) return [imgEl.naturalWidth, imgEl.naturalHeight];
+  return [video.videoWidth, video.videoHeight];
+}
+function coverRect(sw, sh){
+  var scale = Math.max(W / sw, H / sh);
+  var w = W / scale, h = H / scale;
+  return [(sw - w) / 2, (sh - h) / 2, w, h];
+}
+function readScene(now){
+  var src = imgEl || video, size = sourceSize(), sw = size[0], sh = size[1];
+  if (!sw || !sh) return false;
+  if (!imgEl){
+    if (video.readyState < 2 || video.currentTime === lastVideoTime) return false;
+    lastVideoTime = video.currentTime;
+  }
+  var r = coverRect(sw, sh);
+  aCtx.save();
+  if (facing === "user" && !imgEl){ aCtx.translate(cols, 0); aCtx.scale(-1, 1); }
+  aCtx.drawImage(src, r[0], r[1], r[2], r[3], 0, 0, cols, rows);
+  aCtx.restore();
+  var data = aCtx.getImageData(0, 0, cols, rows).data;
+  var learning = now < learnUntil || !bgReady;
+  for (var i = 0, p = 0; i < lum.length; i++, p += 4){
+    var l = (0.2126 * data[p] + 0.7152 * data[p + 1] + 0.0722 * data[p + 2]) / 255;
+    l = clamp((Math.pow(l, 0.82) - 0.07) / 0.78, 0, 1);
+    var diff = Math.abs(l - prevLum[i]);
+    motion[i] = clamp(motion[i] * 0.84 + diff * 2.6, 0, 1);
+    prevLum[i] = l; lum[i] = l;
+    if (learning){
+      bgLum[i] += (l - bgLum[i]) * (bgReady ? 0.16 : 0.35);
+    } else if (motion[i] < 0.12){
+      bgLum[i] += (l - bgLum[i]) * 0.006;   /* fundo acompanha a luz devagarinho */
+    }
+    fgF[i] = clamp(Math.abs(l - bgLum[i]) * 2.5 - 0.05, 0, 1);
+  }
+  if (!bgReady && now > 600) bgReady = true;
+  for (var y = 0; y < rows; y++){
+    for (var x = 0; x < cols; x++){
+      var idx = y * cols + x;
+      var gx = (x + 1 < cols ? lum[idx + 1] : lum[idx]) - lum[idx];
+      var gy = (y + 1 < rows ? lum[idx + cols] : lum[idx]) - lum[idx];
+      gradX[idx] = gx;
+      edgeF[idx] = clamp((Math.abs(gx) + Math.abs(gy)) * 3.2, 0, 1);
+    }
+  }
+  return true;
+}
+/* antes da camera: uma "cena" de ondas pra chuva ja nascer viva */
+function ambientScene(t){
+  for (var y = 0; y < rows; y++){
+    for (var x = 0; x < cols; x++){
+      var idx = y * cols + x;
+      lum[idx] = 0.16 + 0.13 * Math.sin(x * 0.35 + t * 0.0006) * Math.sin(y * 0.22 - t * 0.0004);
+      edgeF[idx] = 0.08; motion[idx] *= 0.9; fgF[idx] = 0; gradX[idx] = 0;
+    }
+  }
+}
+
+/* ---------- desenho ---------- */
+function drawVideoGhost(){
+  var src = imgEl || video, size = sourceSize(), sw = size[0], sh = size[1];
+  if (!sw || !sh){ ctx.fillStyle = "#010603"; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
+  var r = coverRect(sw, sh);
+  ctx.save();
+  if (facing === "user" && !imgEl){ ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(src, r[0], r[1], r[2], r[3], 0, 0, canvas.width, canvas.height);
+  ctx.restore();
+  /* banho verde de fosforo por cima do video */
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = "#8ff5b8"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "rgba(0,16,7,0.30)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+var lastT = 0, acc = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  if (!lastT) lastT = now;
+  var dt = Math.min((now - lastT) / 1000, 0.1); lastT = now;
+  acc += dt;
+  if (acc < 1 / 30) return;              /* 30 fps: fosforo nao precisa de mais */
+  dt = acc; acc = 0;
+
+  if (camOn || fileMode) readScene(now); else ambientScene(now);
+
+  /* gotas: movimento acelera, frente (o que difere do fundo) segura */
+  var decay = Math.exp(-dt * 1.35);
+  for (var i = 0; i < bright.length; i++) bright[i] *= decay;
+  for (var d = 0; d < drops.length; d++){
+    var drop = drops[d];
+    if (drop.wait > 0){ drop.wait -= dt; continue; }
+    var hx = drop.x, hy = clamp(Math.floor(drop.y), 0, rows - 1);
+    var head = hy * cols + hx;
+    var speed = drop.speed * (1 + motion[head] * 1.7) * (1 - fgF[head] * 0.45);
+    var prevY = drop.y;
+    drop.y += speed * dt;
+    for (var yy = Math.floor(prevY); yy <= Math.floor(drop.y) && yy < rows; yy++){
+      if (yy >= 0) bright[yy * cols + hx] = 1;
+    }
+    if (drop.y > rows + 4){
+      drop.y = -Math.random() * 14;
+      drop.speed = 6 + Math.random() * 10;
+      drop.wait = Math.random() * (motion[head] > 0.3 ? 0.2 : 1.6);
+    }
+  }
+
+  if (mode === "cena" && (camOn || fileMode)) drawVideoGhost();
+  else { ctx.fillStyle = "#010603"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+
+  var cellPx = CELL * DPR, half = spriteSize / 2;
+  for (var y = 0; y < rows; y++){
+    for (var x = 0; x < cols; x++){
+      var idx = y * cols + x;
+      var base = mode === "matrix"
+        ? 0.03 + lum[idx] * 0.82 + edgeF[idx] * 0.55 + fgF[idx] * 0.25
+        : 0.02 + lum[idx] * 0.16 + edgeF[idx] * 0.9 + fgF[idx] * 0.45;
+      var level = clamp(base + bright[idx] * 0.85 + motion[idx] * 0.5, 0, 1);
+      if (level < (mode === "matrix" ? 0.045 : 0.09)) continue;
+      if (Math.random() < 0.002 + motion[idx] * 0.09 + bright[idx] * 0.03)
+        glyphIdx[idx] = (Math.random() * GLYPHS.length) | 0;
+      var li = Math.min(LEVELS.length - 1, (level * LEVELS.length) | 0);
+      /* movimento empurra o glyph pro lado, como se a cena esbarrasse na chuva */
+      var push = -gradX[idx] * motion[idx] * cellPx * 1.6 +
+                 Math.sin(now * 0.03 + x * 1.7 + y) * motion[idx] * cellPx * 0.22;
+      ctx.drawImage(sprites[li][glyphIdx[idx]],
+        x * cellPx + cellPx / 2 - half + push,
+        y * cellPx + cellPx / 2 - half);
+    }
+  }
+  /* cabecas das gotas: quase brancas, igual a chuva que ja temos */
+  for (var k = 0; k < drops.length; k++){
+    var dr = drops[k];
+    if (dr.wait > 0 || dr.y < 0 || dr.y >= rows) continue;
+    var hi = Math.floor(dr.y) * cols + dr.x;
+    ctx.drawImage(sprites[LEVELS.length - 1][glyphIdx[hi]],
+      dr.x * cellPx + cellPx / 2 - half,
+      dr.y * cellPx + cellPx / 2 - half);
+  }
+}
+
+/* ---------- camera ---------- */
+function stopStream(){
+  if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+  camOn = false;
+}
+function wakeLock(){
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function(){});
+}
+function startCamera(){
+  gateErr.style.display = "none";
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    gateErr.textContent = "Este navegador não liberou a câmera aqui dentro. " +
+      "Abre o link direto no Safari (ou Chrome) que ela pede permissão na hora.";
+    gateErr.style.display = "block";
+    return;
+  }
+  startBtn.textContent = "pedindo permissão…";
+  navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }
+  }).then(function(s){
+    stopStream(); stream = s; imgEl = null; fileMode = false;
+    video.srcObject = s;
+    return video.play();
+  }).then(function(){
+    camOn = true; bgReady = false; learnUntil = performance.now() + 1400;
+    gate.classList.add("hide"); bar.classList.add("on");
+    startBtn.textContent = "Ligar a câmera";
+    wakeLock();
+    showToast("aprendendo o fundo… fica paradinho 1 segundo", 2000);
+    var track = stream && stream.getVideoTracks()[0];
+    if (track) track.onended = function(){
+      if (!camOn) return;
+      stopStream(); bar.classList.remove("on"); gate.classList.remove("hide");
+      startBtn.textContent = "Religar a câmera";
+    };
+  }).catch(function(err){
+    startBtn.textContent = "Ligar a câmera";
+    gateErr.textContent = err && err.name === "NotAllowedError"
+      ? "A permissão da câmera foi negada. Libera em Ajustes → Safari → Câmera (ou no cadeado da barra de endereço) e toca de novo."
+      : "Não consegui abrir a câmera (" + (err && err.name ? err.name : "erro") + "). Fecha outros apps que estejam usando ela e tenta de novo.";
+    gateErr.style.display = "block";
+  });
+}
+startBtn.addEventListener("click", startCamera);
+
+document.getElementById("flipBtn").addEventListener("click", function(){
+  facing = facing === "environment" ? "user" : "environment";
+  stopStream(); startCamera();
+});
+document.getElementById("modeBtn").addEventListener("click", function(){
+  mode = mode === "cena" ? "matrix" : "cena";
+  modeLbl.textContent = mode === "cena" ? "modo cena" : "modo matrix";
+  showToast(mode === "cena" ? "modo cena: você vê o lugar + a chuva"
+                            : "modo matrix: a cena vira só código", 2200);
+});
+document.getElementById("bgBtn").addEventListener("click", function(){
+  learnUntil = performance.now() + 1400;
+  showToast("aprendendo o fundo de novo… paradinho", 1800);
+});
+document.getElementById("shotBtn").addEventListener("click", function(){
+  canvas.toBlob(function(blob){
+    if (!blob) return;
+    var file = new File([blob], "camera-matrix.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      navigator.share({ files: [file] }).catch(function(){});
+    } else {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "camera-matrix.png"; a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    }
+  }, "image/png");
+});
+
+/* testar sem camera: foto ou video da galeria vira a cena */
+var fileIn = document.getElementById("fileIn");
+document.getElementById("fileBtn").addEventListener("click", function(){ fileIn.click(); });
+fileIn.addEventListener("change", function(){
+  var f = fileIn.files && fileIn.files[0];
+  if (!f) return;
+  stopStream();
+  var url = URL.createObjectURL(f);
+  if (f.type.indexOf("video") === 0){
+    imgEl = null; video.srcObject = null; video.src = url; video.loop = true;
+    video.play().then(function(){
+      fileMode = true; bgReady = false; learnUntil = performance.now() + 1200;
+      gate.classList.add("hide"); bar.classList.add("on");
+    });
+  } else {
+    var im = new Image();
+    im.onload = function(){
+      imgEl = im; fileMode = true; bgReady = false;
+      learnUntil = performance.now() + 800;
+      gate.classList.add("hide"); bar.classList.add("on");
+      showToast("foto virando código — no modo matrix ela aparece inteira", 2800);
+    };
+    im.src = url;
+  }
+});
+
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden && camOn) wakeLock();
+});
+
+resize();
+requestAnimationFrame(frame);
+
+if ("serviceWorker" in navigator && location.protocol === "https:"){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+</script>
+</body>
+</html>
