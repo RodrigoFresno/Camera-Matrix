@@ -117,9 +117,11 @@
   #info .term::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;
     background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%)}
   #infoText{white-space:pre-wrap;position:relative;z-index:1}
-  #info button{position:relative;z-index:1;margin-top:auto;align-self:flex-start;font:inherit;font-weight:700;cursor:pointer;
-    color:#c9ffe0;background:rgba(0,30,15,.45);border:1px solid rgba(95,255,166,.55);
-    padding:7px 12px;text-shadow:0 0 6px rgba(95,255,166,.7)}
+  #infoClose{position:absolute;top:6px;right:12px;z-index:2;font:inherit;font-size:20px;font-weight:700;
+    cursor:pointer;color:#c2ffd8;background:none;border:none;padding:4px 6px;opacity:0;
+    pointer-events:none;transition:opacity .3s;
+    text-shadow:0 0 6px rgba(130,255,180,.95),0 0 16px rgba(60,255,140,.6)}
+  #infoClose.show{opacity:1;pointer-events:auto}
   #bar button{font-size:10.5px;white-space:nowrap;padding:11px 0;letter-spacing:-.3px}
 </style>
 </head>
@@ -159,7 +161,7 @@
   <div id="info">
     <div class="term">
       <div id="infoText"></div>
-      <button id="infoClose" type="button">[ fechar ]</button>
+      <button id="infoClose" type="button" aria-label="fechar">×</button>
     </div>
   </div>
   <div id="cfg">
@@ -661,6 +663,7 @@ var INFO_LINES = [
   "> criado por @rodrigofresno"
 ];
 function typeInfo(){
+  document.getElementById("infoClose").classList.remove("show");
   var el = document.getElementById("infoText");
   var full = INFO_LINES.join("\n"), i = 0;
   clearInterval(infoTimer);
@@ -674,6 +677,7 @@ function typeInfo(){
       cur.id = "infoCursor";
       el.appendChild(document.createTextNode(" "));
       el.appendChild(cur);
+      document.getElementById("infoClose").classList.add("show");
     }
   }, 34);
 }
