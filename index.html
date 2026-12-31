@@ -173,6 +173,7 @@
     <div class="cfgRow"><span class="lbl">contraste</span><button id="conM" type="button">[-]</button><span class="bar2" id="conBar"></span><button id="conP" type="button">[+]</button></div>
     <div class="cfgRow"><span class="lbl">velocidade</span><button id="velM" type="button">[-]</button><span class="bar2" id="velBar"></span><button id="velP" type="button">[+]</button></div>
     <div class="cfgRow"><span class="lbl">movimento</span><button id="movM" type="button">[-]</button><span class="bar2" id="movBar"></span><button id="movP" type="button">[+]</button></div>
+    <div class="cfgRow"><span class="lbl">som chuva</span><button id="somM" type="button">[-]</button><span class="bar2" id="somBar"></span><button id="somP" type="button">[+]</button></div>
     <div class="cfgRow"><button id="recBtn" type="button">[ ● gravar video ]</button><button id="cfgClose" type="button">[ fechar ]</button></div>
   </div>
 </div>
@@ -209,7 +210,7 @@ var stage = document.getElementById("stage"),
 var W = 0, H = 0, DPR = 1, CELL = 13, cols = 0, rows = 0;
 var lum, lumS, prevLum, bgLum, motion, edgeF, detailF, gradX, fgF, bright, glyphIdx;
 var drops = [], sprites = [], spriteSize = 0;
-var cfg = { cell: 9.5, rain: 1, bright: 1, cor: 0, contraste: 1, vel: 1, mov: 1 };
+var cfg = { cell: 9.5, rain: 1, bright: 1, cor: 0, contraste: 1, vel: 1, mov: 1, som: 0.7 };
 try { var saved = JSON.parse(localStorage.getItem("mcc_cfg") || "null");
       if (saved) for (var k in saved) cfg[k] = saved[k]; } catch (e) {}
 function saveCfg(){ try { localStorage.setItem("mcc_cfg", JSON.stringify(cfg)); } catch (e) {} }
@@ -591,6 +592,7 @@ function drawCfg(){
   document.getElementById("conBar").textContent = bar2(cfg.contraste, 0.4, 2);
   document.getElementById("velBar").textContent = bar2(cfg.vel, 0.3, 2.2);
   document.getElementById("movBar").textContent = bar2(cfg.mov, 0, 2.4);
+  document.getElementById("somBar").textContent = bar2(cfg.som, 0, 1);
 }
 function stepCfg(key, d, min, max){
   cfg[key] = Math.round(clamp(cfg[key] + d, min, max) * 100) / 100;
@@ -617,6 +619,8 @@ document.getElementById("velP").addEventListener("click", function(){ stepCfg("v
 document.getElementById("velM").addEventListener("click", function(){ stepCfg("vel", -0.15, 0.3, 2.2); });
 document.getElementById("movP").addEventListener("click", function(){ stepCfg("mov", 0.2, 0, 2.4); });
 document.getElementById("movM").addEventListener("click", function(){ stepCfg("mov", -0.2, 0, 2.4); });
+document.getElementById("somP").addEventListener("click", function(){ stepCfg("som", 0.1, 0, 1); rainVol(); });
+document.getElementById("somM").addEventListener("click", function(){ stepCfg("som", -0.1, 0, 1); rainVol(); });
 var recorder = null, recChunks = [], recStart = 0, recTimer = null;
 function toggleRec(){
   var btn = document.getElementById("recBtn"), btn2 = document.getElementById("recBtn2");
@@ -732,7 +736,52 @@ document.getElementById("infoClose").addEventListener("click", function(){
 });
 /* arrasto pro lado: volta pro menu / retorna pra camera (sem desligar) */
 var swipeX = null, swipeY = null;
+/* chuva picotada: cada gota dispara um pedaco dos dois sons do filme */
+var dropBufs = [], dropTimer = null, dropOn = false;
+function loadDrops(){
+  if (dropBufs.length || !keyCtx) return;
+  ["assets/gota1.mp3", "assets/gota2.mp3"].forEach(function(src){
+    fetch(src).then(function(r){ return r.arrayBuffer(); })
+      .then(function(ab){ return keyCtx.decodeAudioData(ab); })
+      .then(function(buf){ dropBufs.push(buf); }).catch(function(){});
+  });
+}
+function dropSound(){
+  if (!dropOn || !dropBufs.length || cfg.som <= 0) return;
+  var buf = dropBufs[Math.floor(Math.random() * dropBufs.length)];
+  var dur = 0.25 + Math.random() * 0.4;
+  var off = Math.random() * Math.max(0.1, buf.duration - dur);
+  var src = keyCtx.createBufferSource(); src.buffer = buf;
+  src.playbackRate.value = 0.92 + Math.random() * 0.2;
+  var g = keyCtx.createGain(), t = keyCtx.currentTime;
+  var vol = cfg.som * (0.07 + Math.random() * 0.16);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  var out = g;
+  if (keyCtx.createStereoPanner){
+    var pan = keyCtx.createStereoPanner();
+    pan.pan.value = Math.random() * 1.6 - 0.8;
+    g.connect(pan); out = pan;
+  }
+  src.connect(g); out.connect(keyCtx.destination);
+  src.start(t, off, dur + 0.05);
+}
+function rainVol(){}
+function rainPlay(){
+  if (!keyCtx) keyCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (keyCtx.state === "suspended") keyCtx.resume();
+  loadDrops();
+  dropOn = true;
+  if (!dropTimer) dropTimer = setInterval(function(){
+    if (!dropOn) return;
+    var n = Math.round(cfg.rain * (3 + Math.random() * 4));
+    for (var i = 0; i < n; i++) setTimeout(dropSound, Math.random() * 120);
+  }, 130);
+}
+function rainStop(){ dropOn = false; }
 function goMenu(){
+  rainStop();
   document.getElementById("cfg").classList.remove("on");
   document.getElementById("info").classList.remove("on");
   bar.classList.remove("on");
@@ -743,6 +792,7 @@ function goMenu(){
 function goCamera(){
   if (!stream && !fileMode) return;
   gate.classList.add("hide"); bar.classList.add("on");
+  rainPlay();
 }
 stage.addEventListener("touchstart", function(e){
   if (e.target.closest("#bar,#cfg,#info,button")) { swipeX = null; return; }
